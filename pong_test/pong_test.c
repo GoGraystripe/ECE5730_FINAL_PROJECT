@@ -2,31 +2,32 @@
  * PONG TEST
  *
  * One big boid bouncing around a 640x480 VGA screen. A paddle on the left
- * side is moved up and down with a rotary encoder (same encoder IRQ setup
- * as our Lab 2 boid counter). The ball bounces off the top, right and
- * bottom walls and off the paddle. If it gets past the paddle the score
- * goes up and the ball respawns in the center with a random velocity.
+ * side is moved up and down with a slide pot on GPIO 28 (ADC, same setup
+ * as Lab 1): max voltage = paddle at the top, 0 V = paddle at the bottom. The ball bounces off the top, right and
+ * bottom walls and off the paddle. Every bounce speeds the ball up a bit.
+ * Each paddle hit is a point; if the ball gets past the paddle the score
+ * resets to 0 and the ball respawns in the center with a random velocity.
  *
  * Structure follows uart_collision_left: 16-bit fixed point boid,
  * protothreads, animation thread waits on draw_start_signal() each frame,
  * a slow stats thread does the sprintf so the animation thread doesn't.
  *
  * HARDWARE CONNECTIONS
- *  - GPIO 2  ---> Rotary Encoder Push Button (resets score)
+ *  - GPIO 2  ---> Push Button ---> GND (resets score)
+ *  - GPIO 28 ---> Slide pot wiper (ADC channel 2), pot ends to 3.3V and GND
  *  - GPIO 16 ---> VGA Hsync
  *  - GPIO 17 ---> VGA Vsync
  *  - GPIO 18 ---> VGA Green lo-bit --> 470 ohm resistor --> VGA_Green
  *  - GPIO 19 ---> VGA Green hi_bit --> 330 ohm resistor --> VGA_Green
  *  - GPIO 20 ---> 330 ohm resistor ---> VGA-Blue
  *  - GPIO 21 ---> 330 ohm resistor ---> VGA-Red
- *  - GPIO 27 ---> Rotary Encoder Channel B ---> 0.1 uF ---> GND (debouncing)
- *  - GPIO 28 ---> Rotary Encoder Channel A ---> 0.1 uF ---> GND (debouncing)
  *  - RP2350 GND ---> VGA-GND
  *
  * RESOURCES USED
  *  - PIO state machines 0, 1, and 2 on PIO instance 0 (VGA)
  *  - DMA channels (2, by claim mechanism) (VGA)
- *  - GPIO IRQ for the encoder + button
+ *  - ADC channel 2 (slide pot)
+ *  - GPIO IRQ for the button
  */
 
 // Include the VGA graphics
@@ -46,6 +47,7 @@
 // Include hardware libraries
 #include "hardware/clocks.h"
 #include "hardware/gpio.h"
+#include "hardware/adc.h"
 
 // Include protothreads
 #include "pt_cornell_rp2040_v1_4.h"
@@ -92,6 +94,12 @@ typedef short fix5_11 ;
 #define MAX_VX 8192
 #define MAX_VY 6144
 
+// Every collision (wall or paddle) adds energy: velocity *= SPEEDUP_NUM/16
+// 17/16 = +6.25% per bounce. Each component is capped at MAX_SPEED so the
+// fix5_11 never overflows (limit is ~16 px/frame) and the ball stays drawable.
+#define SPEEDUP_NUM 17
+#define MAX_SPEED   24576               // 12 px/frame
+
 // === paddle ==========================================================
 #define PADDLE_H     (SCREEN_H / 6)     // 1/6 of the screen height = 80 px
 #define PADDLE_W     6
@@ -100,13 +108,11 @@ typedef short fix5_11 ;
 #define PADDLE_Y_MIN 1
 #define PADDLE_Y_MAX (SCREEN_H - 1 - PADDLE_H)
 
-// pixels the paddle moves per encoder click
-#define PADDLE_STEP 10
-
-// === GPIO pins (same as Lab 2) =======================================
-#define BUTTON_PIN    2
-#define ENCODER_A_PIN 28
-#define ENCODER_B_PIN 27
+// === GPIO pins ====================================================
+#define BUTTON_PIN 2
+#define POT_PIN    28   // slide pot wiper
+#define POT_MUX    2    // GPIO 28 = ADC channel 2
+#define ADC_MAX    4095 // 12-bit ADC
 
 // what is a Boid? this is a boid
 typedef struct {
@@ -118,10 +124,10 @@ typedef struct {
 
 Boid ball ;
 
-// paddle top y in pixels -- written by the encoder IRQ, read by animation
-volatile int paddle_y = (SCREEN_H - PADDLE_H) / 2 ;
+// paddle top y in pixels -- set from the slide pot every frame
+int paddle_y = (SCREEN_H - PADDLE_H) / 2 ;
 
-// times the ball got past the paddle
+// paddle hits since the last miss (goes back to 0 when the ball gets past)
 volatile int score = 0 ;
 
 // set by the button IRQ, handled in the animation thread so the IRQ never
@@ -145,6 +151,23 @@ void spawnBall(Boid* b)
   b->vy = randVel(MAX_VY) ;
 }
 
+// Scale one velocity component by SPEEDUP_NUM/16, clamped to +-MAX_SPEED.
+// Done in 32 bits so the multiply can't overflow the short.
+static fix5_11 boost(fix5_11 v)
+{
+  int32_t n = ((int32_t)v * SPEEDUP_NUM) / 16 ;
+  if (n >  MAX_SPEED) n =  MAX_SPEED ;
+  if (n < -MAX_SPEED) n = -MAX_SPEED ;
+  return (fix5_11)n ;
+}
+
+// Add energy to the ball after a collision (keeps the direction)
+static void speedUp(Boid* b)
+{
+  b->vx = boost(b->vx) ;
+  b->vy = boost(b->vy) ;
+}
+
 // Move the ball one frame and handle walls + paddle.
 // Only react if the ball is moving INTO a wall, so it's never handled twice.
 void moveBall(Boid* b)
@@ -159,16 +182,19 @@ void moveBall(Boid* b)
   if (b->y < Y_MIN && b->vy < 0) {
     b->y  = Y_MIN ;
     b->vy = -b->vy ;
+    speedUp(b) ;
   }
   else if (b->y > Y_MAX && b->vy > 0) {
     b->y  = Y_MAX ;
     b->vy = -b->vy ;
+    speedUp(b) ;
   }
 
   // Right wall
   if (b->x > X_MAX && b->vx > 0) {
     b->x  = X_MAX ;
     b->vx = -b->vx ;
+    speedUp(b) ;
   }
 
   // Paddle -- did the ball's left edge cross the paddle face this frame?
@@ -179,14 +205,33 @@ void moveBall(Boid* b)
     if (ball_top + BALL_SIZE > pad_top && ball_top < pad_top + PADDLE_H) {
       b->x  = PADDLE_FACE ;
       b->vx = -b->vx ;
+      speedUp(b) ;
+      score++ ;              // point for every paddle hit
     }
   }
 
-  // Got all the way past the paddle (fully off the left side) -> score
+  // Got all the way past the paddle (fully off the left side) -> death:
+  // score back to zero, ball respawns at its starting speed
   if (b->x < int_to_pos(-BALL_SIZE)) {
-    score++ ;
+    score = 0 ;
     spawnBall(b) ;
   }
+}
+
+// Read the slide pot and set the paddle position.
+// ADC_MAX (max voltage) -> paddle at the top, 0 (0 V) -> paddle at the bottom.
+// A little low-pass filter (1/4 new reading each frame) smooths ADC jitter.
+void updatePaddle()
+{
+  static int pot_filt = ADC_MAX / 2 ;
+  int raw = adc_read() ;
+  pot_filt += (raw - pot_filt) >> 2 ;
+
+  paddle_y = PADDLE_Y_MAX
+           - (pot_filt * (PADDLE_Y_MAX - PADDLE_Y_MIN)) / ADC_MAX ;
+
+  if (paddle_y < PADDLE_Y_MIN) paddle_y = PADDLE_Y_MIN ;
+  if (paddle_y > PADDLE_Y_MAX) paddle_y = PADDLE_Y_MAX ;
 }
 
 // Draw the top, right and bottom walls
@@ -216,6 +261,7 @@ static PT_THREAD (protothread_anim(struct pt *pt))
         spawnBall(&ball) ;
       }
 
+      updatePaddle() ;
       moveBall(&ball) ;
 
       // ball (x may be just off the left edge while it's leaving, so clip it)
@@ -259,25 +305,12 @@ static PT_THREAD (protothread_stats(struct pt *pt))
   PT_END(pt);
 } // stats thread
 
-// Encoder + button IRQ (same idea as Lab 2's rotary_irq).
-// Falling edge on A: B high = one way, B low = the other.
-// If the paddle moves the wrong way for your encoder, swap the += / -=.
-static void rotary_irq(unsigned int gpio, long unsigned int events)
+// Button IRQ: just flag a reset, the animation thread handles it
+static void button_irq(unsigned int gpio, long unsigned int events)
 {
   if (gpio == BUTTON_PIN) {
     reset_request = true ;
-    return ;
   }
-
-  int y = paddle_y ;
-  if (gpio_get(ENCODER_B_PIN)) {
-    y += PADDLE_STEP ;   // down the screen
-  } else {
-    y -= PADDLE_STEP ;   // up the screen
-  }
-  if (y < PADDLE_Y_MIN) y = PADDLE_Y_MIN ;
-  if (y > PADDLE_Y_MAX) y = PADDLE_Y_MAX ;
-  paddle_y = y ;
 }
 
 // ========================================
@@ -294,21 +327,16 @@ int main(){
   // initialize VGA
   initVGA() ;
 
-  // =========== INITIALIZE GPIO PINS FOR ISR =========== //
-  gpio_init(ENCODER_A_PIN) ;
-  gpio_init(ENCODER_B_PIN) ;
+  // =========== SLIDE POT (ADC, same as Lab 1) =========== //
+  adc_init() ;
+  adc_gpio_init(POT_PIN) ;
+  adc_select_input(POT_MUX) ;
+
+  // =========== BUTTON IRQ =========== //
   gpio_init(BUTTON_PIN) ;
-
-  gpio_set_dir(ENCODER_A_PIN, GPIO_IN) ;
-  gpio_set_dir(ENCODER_B_PIN, GPIO_IN) ;
   gpio_set_dir(BUTTON_PIN, GPIO_IN) ;
-
-  gpio_pull_up(ENCODER_A_PIN) ;
-  gpio_pull_up(ENCODER_B_PIN) ;
   gpio_pull_up(BUTTON_PIN) ;
-
-  gpio_set_irq_enabled_with_callback(ENCODER_A_PIN, GPIO_IRQ_EDGE_FALL, true, &rotary_irq);
-  gpio_set_irq_enabled(BUTTON_PIN, GPIO_IRQ_EDGE_FALL, true) ;
+  gpio_set_irq_enabled_with_callback(BUTTON_PIN, GPIO_IRQ_EDGE_FALL, true, &button_irq);
   // ==================================================== //
 
   spawnBall(&ball) ;

@@ -51,7 +51,7 @@ pico_enable_stdio_usb(pong_test 1)
 # Add the standard library to the build
 target_link_libraries(pong_test
         pico_stdlib pico_multicore pico_sync pico_rand pico_bootsel_via_double_reset
-        hardware_pio hardware_dma hardware_clocks)
+        hardware_pio hardware_dma hardware_clocks hardware_adc)
 
 # Add the standard include files to the build
 target_include_directories(pong_test PRIVATE
