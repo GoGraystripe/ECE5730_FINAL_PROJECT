@@ -59,10 +59,12 @@ typedef short fix5_11 ;
 #define MY_LAST_OCTET 2
 #define PEER_LAST_OCTET 3
 #define BOARD_LETTER "A"
+#define POT_PIN 3
 #elif defined(BOARD_B)
 #define MY_LAST_OCTET 3
 #define PEER_LAST_OCTET 2
 #define BOARD_LETTER "B"
+#define POT_PIN 22
 #else
 #error "Define BOARD_A or BOARD_B"
 #endif
@@ -129,7 +131,6 @@ typedef short fix5_11 ;
 #endif
 // === GPIO pins ====================================================
 #define BUTTON_PIN 2
-#define POT_PIN    28   // slide pot wiper
 #define POT_MUX    2    // GPIO 28 = ADC channel 2
 #define ADC_MAX    4095 // 12-bit ADC
 
