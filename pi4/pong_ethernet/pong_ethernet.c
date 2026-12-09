@@ -129,6 +129,9 @@ typedef short fix5_11 ;
 #define PADDLE_X     (SCREEN_W - 10 - PADDLE_W)
 #define PADDLE_FACE  int_to_pos(PADDLE_X)
 #endif
+#define PADDLE_HALF = PADDLE_H/2
+#define MAX_OFFSET = (PADDLE_H + BALL_SIZE)/2 -1 
+
 // === GPIO pins ====================================================
 #define BUTTON_PIN 2
 #define POT_MUX    2    // GPIO 28 = ADC channel 2
@@ -257,7 +260,18 @@ static bool q_pop(BallQueue* q, BallMsg* m)
   return true ;
 }
 
+void aimFromPaddle(Ball* b) {
+    fix11_5 ball_center = b->y + BALL_SIZE/2
+    fix11_5 paddle_center = paddle_y + PADDLE_HALF
+    fix11_5 offset = ball_center - paddle_center
 
+    // should implement some sort of clamping shere
+
+    // steeepnesss
+    b->vy = (uint32_t(abs(ball->vx) * offset))/MAX_OFFSET;
+
+
+}
 
 void wallsAndEdges(Ball* b, BallQueue* out)
 {
@@ -296,6 +310,7 @@ void wallsAndEdges(Ball* b, BallQueue* out)
 
         b->x = PADDLE_FACE;
         b->vx = -b->vx;
+        aimFromPaddle(b);
         speedUp(b);
     }
 
@@ -329,6 +344,7 @@ void wallsAndEdges(Ball* b, BallQueue* out)
         overlap) {
 
         b->x = PADDLE_FACE - ball_width;
+        aimFromPaddle(b);
         b->vx = -b->vx;
         speedUp(b);
     }
