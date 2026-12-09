@@ -59,12 +59,10 @@ typedef short fix5_11 ;
 #define MY_LAST_OCTET 2
 #define PEER_LAST_OCTET 3
 #define BOARD_LETTER "A"
-#define POT_PIN 3
 #elif defined(BOARD_B)
 #define MY_LAST_OCTET 3
 #define PEER_LAST_OCTET 2
 #define BOARD_LETTER "B"
-#define POT_PIN 22
 #else
 #error "Define BOARD_A or BOARD_B"
 #endif
@@ -134,8 +132,9 @@ typedef short fix5_11 ;
 
 // === GPIO pins ====================================================
 #define BUTTON_PIN 2
-#define POT_MUX    2    // GPIO 28 = ADC channel 2
-#define ADC_MAX    4095 // 12-bit ADC
+#define POT_PIN    28
+#define POT_MUX    (POT_PIN - 26)
+#define ADC_MAX    4095
 
 // paddle top y in pixels -- set from the slide pot every frame
 int paddle_y = (SCREEN_H - PADDLE_H) / 2 ;
@@ -184,6 +183,15 @@ typedef struct {
   fix5_11 vx;
   fix5_11 vy;
 } BallMsg;
+
+void spawnBall(Ball* b)
+{
+    b->x = int_to_pos(SCREEN_W / 2);
+    b->y = int_to_pos(SCREEN_H / 2);
+    b->vx = int_to_vel((rand() % 2) ? 3 : -3);
+    b->vy = int_to_vel((rand() % 2) ? 1 : -1);
+    b->active = true;
+}
 
 // Scale one velocity component by SPEEDUP_NUM/16, clamped to +-MAX_SPEED.
 // Done in 32 bits so the multiply can't overflow the short.
@@ -316,8 +324,7 @@ void wallsAndEdges(Ball* b, BallQueue* out)
 
     // Outer wall
     if (hitLeft(b->x) && b->vx < 0) {
-        b->x = X_MIN;
-        b->vx = -b->vx;
+        spawnBall(b);
     }
 
     // Transfer to Board B
@@ -351,8 +358,7 @@ void wallsAndEdges(Ball* b, BallQueue* out)
 
     // Outer wall
     if (hitRight(b->x) && b->vx > 0) {
-        b->x = X_MAX;
-        b->vx = -b->vx;
+        spawnBall(b);
     }
 
     // Transfer to Board A
