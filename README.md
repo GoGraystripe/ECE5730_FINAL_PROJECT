@@ -18,16 +18,22 @@ The Ethernet HAT is **not** plugged on top of the Pico. It is wired by hand so i
 SPI moves off GP16–21 (which the VGA output uses) onto GP10–15, using the Pico's
 **spi1** peripheral.
 
+Lay the HAT beside the Pico, both with USB at the top, so the HAT's right-hand
+header faces the Pico's left-hand header (Pico pin 20 next to HAT pin 21). The
+mapping below keeps the jumpers short on that layout (SCK, MOSI, MISO have to be
+on spi1 SCK/TX/RX pins, so they can't all go straight across).
+
 Wire each HAT pin (labeled with its old GPIO number) to the new Pico pin:
 
 | Signal    | HAT pin (label / physical) | Pico pin (GPIO / physical) | Notes |
 |-----------|----------------------------|----------------------------|-------|
-| SCK       | GP18 / 24                  | **GP10 / 14**              | spi1 SCK |
+| Interrupt | GP21 / 27                  | **GP10 / 14**              | optional: current code polls, doesn't use it |
+| Reset     | GP20 / 26                  | **GP13 / 17**              | required: code resets the chip at startup |
 | MOSI      | GP19 / 25                  | **GP11 / 15**              | spi1 TX |
+| SCK       | GP18 / 24                  | **GP14 / 19**              | spi1 SCK |
+| GND       | GND / 23                   | GND / 18                   | sits straight across |
+| CS        | GP17 / 22                  | **GP15 / 20**              | driven as a normal GPIO |
 | MISO      | GP16 / 21                  | **GP12 / 16**              | spi1 RX (only spi1 RX pin in this range) |
-| CS        | GP17 / 22                  | **GP13 / 17**              | driven as a normal GPIO |
-| Reset     | GP20 / 26                  | **GP14 / 19**              | required: code resets the chip at startup |
-| Interrupt | GP21 / 27                  | **GP15 / 20**              | optional: current code polls, doesn't use it |
 | 3.3 V     | 3V3 / 36                   | 3V3(OUT) / 36              | **not** pin 37 (3V3_EN — grounding it cuts power) |
 | GND       | GND / 38                   | GND / 38                   | a second GND (e.g. pin 3) is recommended |
 
@@ -44,8 +50,8 @@ Minimum to work: 7 wires (everything except Interrupt).
 ## Code change needed
 The WIZnet pins are set in `WIZnet-PICO-C/port/ioLibrary_Driver/inc/wizchip_spi.h`,
 in the `#else` block (the one used by the Ethernet HAT):
-- `SPI_PORT` must be `spi1` (GP10–13 only connect to spi1)
-- `PIN_SCK` 10, `PIN_MOSI` 11, `PIN_MISO` 12, `PIN_CS` 13, `PIN_RST` 14, `PIN_INT` 15
+- `SPI_PORT` must be `spi1` (GP8–15 only connect to spi1)
+- `PIN_SCK` 14, `PIN_MOSI` 11, `PIN_MISO` 12, `PIN_CS` 15, `PIN_RST` 13, `PIN_INT` 10
 - `SPI_CLK` (MHz, default 10) can be lowered to 5 or 2 if jumper wires cause errors
 
 That header lives in our fork of WIZnet-PICO-C, so the change is committed inside the
