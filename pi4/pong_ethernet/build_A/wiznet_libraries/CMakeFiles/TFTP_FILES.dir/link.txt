@@ -1,0 +1,2 @@
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ar qc libTFTP_FILES.a CMakeFiles/TFTP_FILES.dir/ioLibrary_Driver/Internet/TFTP/tftp.c.o CMakeFiles/TFTP_FILES.dir/ioLibrary_Driver/Internet/TFTP/netutil.c.o
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ranlib libTFTP_FILES.a

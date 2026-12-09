@@ -1,0 +1,2 @@
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ar qc libMULTI_FILES.a CMakeFiles/MULTI_FILES.dir/ioLibrary_Driver/Application/multicast/multicast.c.o
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ranlib libMULTI_FILES.a

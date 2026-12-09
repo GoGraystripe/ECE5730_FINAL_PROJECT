@@ -1,0 +1,2 @@
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ar qc libSNTP_FILES.a CMakeFiles/SNTP_FILES.dir/ioLibrary_Driver/Internet/SNTP/sntp.c.o
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ranlib libSNTP_FILES.a

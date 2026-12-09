@@ -1,0 +1,2 @@
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ar qc libETHERNET_FILES.a CMakeFiles/ETHERNET_FILES.dir/ioLibrary_Driver/Ethernet/socket.c.o CMakeFiles/ETHERNET_FILES.dir/ioLibrary_Driver/Ethernet/wizchip_conf.c.o CMakeFiles/ETHERNET_FILES.dir/ioLibrary_Driver/Ethernet/W5100S/w5100s.c.o
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ranlib libETHERNET_FILES.a

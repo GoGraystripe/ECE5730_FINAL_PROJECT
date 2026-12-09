@@ -1,0 +1,2 @@
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ar qc libDNS_FILES.a CMakeFiles/DNS_FILES.dir/ioLibrary_Driver/Internet/DNS/dns.c.o
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ranlib libDNS_FILES.a

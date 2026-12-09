@@ -1,0 +1,2 @@
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ar qc libHTTPSERVER_FILES.a CMakeFiles/HTTPSERVER_FILES.dir/ioLibrary_Driver/Internet/httpServer/httpParser.c.o CMakeFiles/HTTPSERVER_FILES.dir/ioLibrary_Driver/Internet/httpServer/httpServer.c.o CMakeFiles/HTTPSERVER_FILES.dir/ioLibrary_Driver/Internet/httpServer/httpUtil.c.o
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ranlib libHTTPSERVER_FILES.a

@@ -1,0 +1,2 @@
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ar qc libDHCP6_FILES.a CMakeFiles/DHCP6_FILES.dir/ioLibrary_Driver/Internet/DHCP6/dhcpv6.c.o
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ranlib libDHCP6_FILES.a

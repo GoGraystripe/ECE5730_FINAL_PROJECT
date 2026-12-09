@@ -1,0 +1,2 @@
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ar qc libLOOPBACK_FILES.a CMakeFiles/LOOPBACK_FILES.dir/ioLibrary_Driver/Application/loopback/loopback.c.o
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ranlib libLOOPBACK_FILES.a

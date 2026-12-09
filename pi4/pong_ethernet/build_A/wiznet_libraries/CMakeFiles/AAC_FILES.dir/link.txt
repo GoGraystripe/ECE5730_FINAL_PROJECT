@@ -1,0 +1,2 @@
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ar qc libAAC_FILES.a CMakeFiles/AAC_FILES.dir/ioLibrary_Driver/Internet/AAC/AddressAutoConfig.c.o
+/Users/ottofhalb/.pico-sdk/toolchain/15_2_Rel1/bin/arm-none-eabi-ranlib libAAC_FILES.a
