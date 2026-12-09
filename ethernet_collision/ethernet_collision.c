@@ -54,6 +54,12 @@
 #include "hardware/irq.h"
 #include "hardware/sync.h"
 
+// Include WIZnet W5100S driver (same order as WIZnet-PICO-C/examples/pico_to_pico)
+#include "port_common.h"
+#include "wizchip_conf.h" // wiz_NetInfo, NETINFO_STATIC
+#include "wizchip_spi.h"  // wizchip_*_initialize, network_initialize, ...
+#include "socket.h"       // socket, sendto, recvfrom, Sn_MR_UDP, getSn_RX_RSR
+
 // Include protothreads
 #include "pt_cornell_rp2040_v1_4.h"
 
@@ -106,10 +112,17 @@ typedef short fix5_11 ;
 #define BALL_SIZE 2
 
 // Outer walls get a 1 px white border line, so keep balls just inside it.
-// The shared (right) wall has no border line -- eventually the two screens
-// should look like one continuous box -- so balls go right up to x = 639.
+// The shared wall has no border line -- the two screens should look like
+// one continuous box -- so balls go right up to the screen edge there.
+#if defined(BOARD_A)
+// LEFT screen: shared wall is the RIGHT edge
 #define X_MIN int_to_pos(1)
 #define X_MAX int_to_pos(640 - BALL_SIZE)
+#else
+// RIGHT screen: shared wall is the LEFT edge
+#define X_MIN int_to_pos(0)
+#define X_MAX int_to_pos(639 - BALL_SIZE)
+#endif
 #define Y_MIN int_to_pos(1)
 #define Y_MAX int_to_pos(479 - BALL_SIZE)
 
@@ -149,7 +162,11 @@ typedef short fix5_11 ;
 
 // Where a ball that arrives from the other board appears on THIS board:
 // right at our shared wall (the right edge on the left board).
-#define ENTRY_X        X_MAX
+#if defined(BOARD_A)
+#define ENTRY_X        X_MAX   // LEFT screen: arrivals appear at the right edge
+#else
+#define ENTRY_X        X_MIN   // RIGHT screen: arrivals appear at the left edge
+#endif
 
 // draw the sent/received counts in the top left corner (debugging)
 #define SHOW_LINK_STATS 1
@@ -166,9 +183,11 @@ static wiz_NetInfo g_net_info = {
 };
 
 static uint8_t g_peer_ip[4] = {192, 168, 11, PEER_LAST_OCTET};
-static uint8_t g_tx_buf[BUF_SIZE];
 static uint8_t g_rx_buf[BUF_SIZE + 1];
 static char g_last_rx[BUF_SIZE + 1] = "(nothing yet)";
+static absolute_time_t g_led_off_at;
+
+
 
 // what is a Boid? this is a boid
 typedef struct {
@@ -181,7 +200,6 @@ typedef struct {
 
 // Boid pools - one per core
 Boid boids_core0[POOL_SIZE];
-Boid boids_core1[POOL_SIZE];
 
 // === ball queues =====================================================
 // What actually goes over the wire for one ball. x isn't sent -- the
@@ -212,6 +230,17 @@ static bool q_push(BallQueue* q, BallMsg m)
   return true ;
 }
 
+static void led_flash(void) {
+    gpio_put(LED_PIN, 1);
+    g_led_off_at = make_timeout_time_ms(FLASH_MS);
+}
+
+static void led_update(void) {
+    if (time_reached(g_led_off_at)) {
+        gpio_put(LED_PIN, 0);
+    }
+}
+
 static bool q_pop(BallQueue* q, BallMsg* m)
 {
   uint32_t t = q->tail ;
@@ -223,21 +252,21 @@ static bool q_pop(BallQueue* q, BallMsg* m)
   return true ;
 }
 
-// out_q[c]: balls core c pushed through the shared wall  (core c -> TX thread)
-// in_q[c] : balls from the other board for core c's pool (RX IRQ -> core c)
-BallQueue out_q[2] ;
-BallQueue in_q[2] ;
+// out_q: balls the animation pushed through the shared wall (core 0 anim -> core 1 TX thread)
+// in_q : balls from the other board for the pool             (RX -> core 0 anim)
+BallQueue out_q ;
+BallQueue in_q ;
 
 // how many balls we've sent / received over the link, + bad packets
 volatile uint32_t msgs_sent = 0 ;
 volatile uint32_t msgs_recv = 0 ;
 volatile uint32_t msgs_bad  = 0 ;
+volatile uint32_t send_errors = 0 ;   // sendto() returned an error
 
-// how many balls are active in each pool (for the on-screen count)
-volatile uint32_t active_count[2] = {0, 0} ;
+// how many balls are active in the pool (for the on-screen count)
+volatile uint32_t active_count = 0 ;
 
-// Lets core 0 tell core 1 the frame is cleared and it can start drawing
-semaphore_t draw_semaphore ;
+
 
 // Create a boid at a random spot moving in a random direction
 void spawnBoid(Boid* b)
@@ -273,15 +302,16 @@ void wallsAndEdges(Boid* boid, BallQueue* out)
     boid->vy = (-boid->vy) ;
   }
 
+#if defined(BOARD_A)
+  // LEFT screen.
   // Left wall -- outer wall on this board, normal bounce
   if (hitLeft(boid->x) && boid->vx < 0) {
     boid->x  = X_MIN ;
     boid->vx = (-boid->vx) ;
   }
   // Right wall -- the SHARED wall on the left board.
-  // Hand the ball to the other board. (On the right board this is the
-  // left wall branch.) If the out queue is somehow full, just bounce so
-  // the ball isn't lost.
+  // Hand the ball to the other board. If the out queue is somehow full,
+  // just bounce so the ball isn't lost.
   else if (hitRight(boid->x) && boid->vx > 0) {
     BallMsg m = { boid->y, boid->vx, boid->vy } ;
     if (q_push(out, m)) {
@@ -291,6 +321,26 @@ void wallsAndEdges(Boid* boid, BallQueue* out)
       boid->vx = (-boid->vx) ;
     }
   }
+#else
+  // RIGHT screen.
+  // Left wall -- the SHARED wall on the right board.
+  // Hand the ball to the other board. If the out queue is somehow full,
+  // just bounce so the ball isn't lost.
+  if (hitLeft(boid->x) && boid->vx < 0) {
+    BallMsg m = { boid->y, boid->vx, boid->vy } ;
+    if (q_push(out, m)) {
+      boid->active = false ;
+    } else {
+      boid->x  = X_MIN ;
+      boid->vx = (-boid->vx) ;
+    }
+  }
+  // Right wall -- outer wall on this board, normal bounce
+  else if (hitRight(boid->x) && boid->vx > 0) {
+    boid->x  = X_MAX ;
+    boid->vx = (-boid->vx) ;
+  }
+#endif
 }
 
 // Spawn every ball waiting in in into a free slot of pool. A ball that
@@ -330,12 +380,16 @@ void updatePool(Boid* pool, BallQueue* in, BallQueue* out, volatile uint32_t* co
   *count = n ;
 }
 
-// Draw the three outer walls. No line on the shared (right) wall.
+// Draw the three outer walls. No line on the shared wall.
 void drawWalls()
 {
   drawHLine(0, 0,   640, WHITE) ;  // top
   drawHLine(0, 479, 640, WHITE) ;  // bottom
-  drawVLine(0, 0,   480, WHITE) ;  // left
+#if defined(BOARD_A)
+  drawVLine(0,   0, 480, WHITE) ;  // left (LEFT screen's outer wall)
+#else
+  drawVLine(639, 0, 480, WHITE) ;  // right (RIGHT screen's outer wall)
+#endif
 }
 
 static char char_buffer_sent[24] ;
@@ -352,11 +406,9 @@ static PT_THREAD (protothread_anim(struct pt *pt))
       PT_YIELD_UNTIL(pt, draw_start_signal()) ;
       // Clear the buffer
       clearLowFrame(0, BLACK);
-      // Signal core 1 that it can start drawing
-      PT_SEM_SDK_SIGNAL(pt, &draw_semaphore) ;
 
       // update and draw every active boid in this core's pool
-      updatePool(boids_core0, &in_q[0], &out_q[0], &active_count[0]) ;
+      updatePool(boids_core0, &in_q, &out_q, &active_count) ;
 
       drawWalls() ;
 
@@ -371,97 +423,70 @@ static PT_THREAD (protothread_anim(struct pt *pt))
   PT_END(pt);
 } // animation thread
 
-// Animation on core 1
-static PT_THREAD (protothread_anim1(struct pt *pt))
-{
-    // Mark beginning of thread
-    PT_BEGIN(pt);
-    while(1) {
-      // Wait for the signal from core 0
-      PT_SEM_SDK_WAIT(pt, &draw_semaphore) ;
-      // update and draw every active boid in this core's pool
-      updatePool(boids_core1, &in_q[1], &out_q[1], &active_count[1]) ;
-      // NEVER exit while
-    } // END WHILE(1)
-  PT_END(pt);
-} // animation thread
 
-// Take balls out of both cores' out queues and send each one as a packet.
-// Waits for room in the UART TX FIFO byte by byte, so it never blocks the
-// other threads.
+// Take balls out of the out queue and send each one as a UDP packet.
 static PT_THREAD (protothread_link_tx(struct pt *pt))
 {
     // static so they survive yields (protothread locals don't)
-    static uint8_t pkt[PKT_LEN] ;
+    static uint8_t pkt[BUF_SIZE];
     static int     i ;
-    static int     next_core = 0 ;
     BallMsg m ;
 
     PT_BEGIN(pt);
     while(1) {
-      // wait for a ball from either core (alternate so neither starves)
-      PT_YIELD_UNTIL(pt, out_q[0].head != out_q[0].tail ||
-                         out_q[1].head != out_q[1].tail) ;
-      if (!q_pop(&out_q[next_core], &m)) {
-        q_pop(&out_q[next_core ^ 1], &m) ;
-      }
-      next_core ^= 1 ;
-
+      PT_YIELD_UNTIL(pt, out_q.head != out_q.tail) ;
+      q_pop(&out_q, &m) ;
       // build the packet
-      pkt[0] = PKT_SYNC ;
-      pkt[1] = (uint8_t)((uint16_t)m.y  >> 8) ;  pkt[2] = (uint8_t)m.y ;
-      pkt[3] = (uint8_t)((uint16_t)m.vx >> 8) ;  pkt[4] = (uint8_t)m.vx ;
-      pkt[5] = (uint8_t)((uint16_t)m.vy >> 8) ;  pkt[6] = (uint8_t)m.vy ;
-      pkt[7] = pkt[1] ^ pkt[2] ^ pkt[3] ^ pkt[4] ^ pkt[5] ^ pkt[6] ;
+      pkt[0] = (uint8_t)((uint16_t)m.y  >> 8) ;  pkt[1] = (uint8_t)m.y ;
+      pkt[2] = (uint8_t)((uint16_t)m.vx >> 8) ;  pkt[3] = (uint8_t)m.vx ;
+      pkt[4] = (uint8_t)((uint16_t)m.vy >> 8) ;  pkt[5] = (uint8_t)m.vy ;
 
-      for (i = 0; i < PKT_LEN; i++) {
-        PT_YIELD_UNTIL(pt, uart_is_writable(LINK_UART)) ;
-        uart_putc_raw(LINK_UART, pkt[i]) ;
+      if (sendto(SOCKET_UDP, pkt, 6 ,g_peer_ip,UDP_PORT) < 0) {
+        send_errors++;
       }
       msgs_sent++ ;
     }
   PT_END(pt);
 } // link tx thread
 
-// UART RX interrupt: pull bytes out of the FIFO as soon as they arrive
-// (the animation thread doesn't yield for a whole frame, so a polling thread
-// could let the 32 byte FIFO overflow) and put together packets. Each good
-// packet becomes a ball in one of the cores' in queues.
-void on_link_rx(void)
+// Receive ball packets from the other board over UDP and hand each one
+// to the animation thread through in_q.
+static PT_THREAD (protothread_link_rx(struct pt *pt))
 {
-  static uint8_t pkt[PKT_LEN] ;
-  static int     idx = 0 ;
-  static int     next_core = 0 ;
+  static uint8_t from_ip[4];
+  static uint8_t get_rx_pkt[BUF_SIZE];
 
-  while (uart_is_readable(LINK_UART)) {
-    uint8_t c = uart_getc(LINK_UART) ;
+  static uint16_t from_port;
 
-    // wait for the start of a packet
-    if (idx == 0 && c != PKT_SYNC) continue ;
-    pkt[idx++] = c ;
-    if (idx < PKT_LEN) continue ;
-    idx = 0 ;
+  PT_BEGIN(pt);
+  while(1) {
+    PT_YIELD_UNTIL(pt, getSn_RX_RSR(SOCKET_UDP) > 0) ;
 
-    uint8_t sum = pkt[1] ^ pkt[2] ^ pkt[3] ^ pkt[4] ^ pkt[5] ^ pkt[6] ;
-    if (sum != pkt[7]) { msgs_bad++ ; continue ; }
+    int32_t len = recvfrom(SOCKET_UDP, get_rx_pkt, BUF_SIZE, from_ip, &from_port) ;
 
     BallMsg m ;
-    m.y  = (fix11_5)(((uint16_t)pkt[1] << 8) | pkt[2]) ;
-    m.vx = (fix5_11)(((uint16_t)pkt[3] << 8) | pkt[4]) ;
-    m.vy = (fix5_11)(((uint16_t)pkt[5] << 8) | pkt[6]) ;
+    m.y  = (fix11_5)(((uint16_t)get_rx_pkt[0] << 8) | get_rx_pkt[1]) ;
+    m.vx = (fix5_11)(((uint16_t)get_rx_pkt[2] << 8) | get_rx_pkt[3]) ;
+    m.vy = (fix5_11)(((uint16_t)get_rx_pkt[4] << 8) | get_rx_pkt[5]) ;
 
     // keep y on screen no matter what came in
     if (m.y < Y_MIN) m.y = Y_MIN ;
     if (m.y > Y_MAX) m.y = Y_MAX ;
 
-    // spread arrivals over both cores; if one queue is full use the other
-    if (q_push(&in_q[next_core], m) || q_push(&in_q[next_core ^ 1], m)) {
-      msgs_recv++ ;
-    } else {
-      msgs_bad++ ;   // both full -- ball is lost
+    if ( len == 6){
+      if (q_push(&in_q, m) ) {
+        msgs_recv++ ;
+      }
+      else {
+        msgs_bad++ ;   // queue full -- ball is lost
+      } 
     }
-    next_core ^= 1 ;
+    else {
+      msgs_bad++ ;   // queue full -- ball is lost
+    }
   }
+  PT_END(pt);
+
 }
 
 // Update the text for the stats every 100 ms (like Lab 2's stupid thread,
@@ -475,7 +500,7 @@ static PT_THREAD (protothread_stats(struct pt *pt))
       sprintf(char_buffer_sent, "SENT: %lu", (unsigned long)msgs_sent) ;
       sprintf(char_buffer_recv, "RECV: %lu", (unsigned long)msgs_recv) ;
       sprintf(char_buffer_balls, "BALLS: %lu  BAD: %lu",
-              (unsigned long)(active_count[0] + active_count[1]), (unsigned long)msgs_bad) ;
+              (unsigned long)active_count, (unsigned long)msgs_bad) ;
 
       // also print over USB, but only when something changed
       if (msgs_sent != last_sent || msgs_recv != last_recv) {
@@ -494,7 +519,8 @@ static PT_THREAD (protothread_stats(struct pt *pt))
 // ========================================
 void core1_main(){
   // Add animation thread
-  pt_add_thread(protothread_anim1);
+  pt_add_thread(protothread_link_rx);
+  pt_add_thread(protothread_link_tx);
   // Start the scheduler
   pt_schedule_start ;
 }
@@ -510,29 +536,40 @@ int main(){
 
   stdio_init_all();
 
+  // Network config below
+  gpio_init(LED_PIN);
+  gpio_set_dir(LED_PIN, GPIO_OUT);
+  gpio_put(LED_PIN, 1); /* solid on until the network is up */
+  sleep_ms(3000); /* time to open the serial monitor */
+  printf("\n=== Pico-to-Pico full duplex test: board %s ===\n", BOARD_LETTER);
+  wizchip_spi_initialize();
+  wizchip_cris_initialize();
+  wizchip_reset();
+  printf("Waiting for Ethernet link (LED stays on until it comes up)...\n");
+  wizchip_initialize(); /* blocks until the cable has a link */
+  wizchip_check();      /* blocks if the W5100S does not answer */
+  network_initialize(g_net_info);
+  print_network_information(g_net_info);
+  if (socket(SOCKET_UDP, Sn_MR_UDP, UDP_PORT, 0) != SOCKET_UDP) {
+        printf("socket() failed\n");
+        while (1) {
+            tight_loop_contents();
+        }
+    }
+    printf("UDP port %d open, peer is %d.%d.%d.%d\n", UDP_PORT,
+           g_peer_ip[0], g_peer_ip[1], g_peer_ip[2], g_peer_ip[3]) ;
+  gpio_put(LED_PIN, 0);
+  g_led_off_at = get_absolute_time();
+
   // initialize VGA
   initVGA() ;
 
-  // UART link to the other Pico (same setup as pico_uart_test0)
-  uart_init(LINK_UART, LINK_BAUD) ;
-  gpio_set_function(LINK_TX_PIN, GPIO_FUNC_UART) ;
-  gpio_set_function(LINK_RX_PIN, GPIO_FUNC_UART) ;
 
-  // RX interrupt on core 0 -- fires whenever bytes arrive
-  irq_set_exclusive_handler(UART1_IRQ, on_link_rx) ;
-  irq_set_enabled(UART1_IRQ, true) ;
-  uart_set_irq_enables(LINK_UART, true, false) ;
-
-  // spawn the starting boids in both pools (the rest of each pool starts
+  // spawn the starting boids (the rest of the pool starts
   // inactive -- globals are zeroed -- and fills up with arrivals)
   for (int k = 0; k < NUMBER_OF_BOIDS; k++) {
     spawnBoid(&boids_core0[k]) ;
-    spawnBoid(&boids_core1[k]) ;
   }
-
-  // Initialize the semaphore
-  // Arguments: pointer to sem, initial count, max count
-  sem_init(&draw_semaphore, 0, 1) ;
 
   // start core 1
   multicore_reset_core1();
@@ -540,7 +577,6 @@ int main(){
 
   // add threads
   pt_add_thread(protothread_anim);
-  pt_add_thread(protothread_link_tx);
   pt_add_thread(protothread_stats);
 
   // start scheduler

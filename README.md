@@ -12,6 +12,7 @@ This is the working repository for our final project in ECE 5730.
     - Machine learning model playing pong
     - Boot code to keep track of score
 - Someone needs to work on the video
+- tiny demo
 
 # Pinout: WIZnet Ethernet HAT (hand-wired)
 The Ethernet HAT is **not** plugged on top of the Pico. It is wired by hand so its
