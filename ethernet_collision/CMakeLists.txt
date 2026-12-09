@@ -35,18 +35,24 @@ pico_sdk_init()
 
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(ethernet_collision ethernet_collision.c )
+add_executable(ethernet_collision ethernet_collision.c VGA/vga16_graphics_v3.c)
+foreach(program hsync vsync rgb)
+    pico_generate_pio_header(ethernet_collision ${CMAKE_CURRENT_LIST_DIR}/VGA/${program}.pio)
+endforeach()
+target_compile_options(ethernet_collision PRIVATE -O2)
 
 pico_set_program_name(ethernet_collision "ethernet_collision")
 pico_set_program_version(ethernet_collision "0.1")
 
 # Modify the below lines to enable/disable output over UART/USB
+# uart0 stays off: uart1 is the Pico-to-Pico link. printf goes over USB.
 pico_enable_stdio_uart(ethernet_collision 0)
-pico_enable_stdio_usb(ethernet_collision 0)
+pico_enable_stdio_usb(ethernet_collision 1)
 
 # Add the standard library to the build
 target_link_libraries(ethernet_collision
-        pico_stdlib)
+        pico_stdlib pico_multicore pico_sync pico_rand pico_bootsel_via_double_reset
+        hardware_pio hardware_dma hardware_clocks hardware_uart)
 
 # Add the standard include files to the build
 target_include_directories(ethernet_collision PRIVATE
