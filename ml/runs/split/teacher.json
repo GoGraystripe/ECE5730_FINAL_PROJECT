@@ -1,0 +1,40 @@
+{
+  "ai_points": 445,
+  "hu_points": 0,
+  "ai_hits": 1654,
+  "hu_hits": 1437,
+  "ai_miss_rate": 0.0,
+  "hu_miss_rate": 0.23645058448459086,
+  "crossings": 3536,
+  "switches": 0,
+  "switches_per_crossing": 0.0,
+  "bounce_count_change_rate": 0.73492945703292,
+  "miss_by_bounces": {
+    "0": [
+      406,
+      0.0
+    ],
+    "1": [
+      529,
+      0.0
+    ],
+    "2": [
+      584,
+      0.0
+    ],
+    "3": [
+      135,
+      0.0
+    ]
+  },
+  "miss_by_emergency": {
+    "no": [
+      434,
+      0.0
+    ],
+    "yes": [
+      1220,
+      0.0
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+[cap_single_w2] re-evaluated: AI miss 0.116
+[cap_single_w4] re-evaluated: AI miss 0.114
+[cap_single_w8] re-evaluated: AI miss 0.023
+[cap_single_w16] re-evaluated: AI miss 0.044
+[cap_single_w32] re-evaluated: AI miss 0.081
+[cap_moe_w2] re-evaluated: AI miss 0.026
+[cap_moe_w4] re-evaluated: AI miss 0.026
+[cap_moe_w8] re-evaluated: AI miss 0.058
