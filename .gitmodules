@@ -1,3 +1,4 @@
 [submodule "WIZnet-PICO-C"]
 	path = WIZnet-PICO-C
-	url = https://github.com/WIZnet-ioNIC/WIZnet-PICO-C.git
+	url = https://github.com/sdhadlock/WIZnet-PICO-C.git
+	branch = ece5730
