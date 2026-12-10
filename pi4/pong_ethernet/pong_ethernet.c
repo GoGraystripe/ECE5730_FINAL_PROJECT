@@ -112,7 +112,7 @@ typedef short fix5_11 ;
 #endif
 
 // draw the sent/received counts in the top left corner (debugging)
-#define SHOW_LINK_STATS 1
+#define SHOW_LINK_STATS 0
 
 
 // PADDLE
@@ -183,6 +183,7 @@ typedef struct {
   fix11_5 y;
   fix5_11 vx;
   fix5_11 vy;
+  uint8_t score; 
 } BallMsg;
 
 void spawnBall(Ball* b)
@@ -235,6 +236,11 @@ volatile uint32_t send_errors = 0 ;   // sendto() returned an error
 static char char_buffer_sent[32];
 static char char_buffer_recv[32];
 static char char_buffer_balls[32];
+
+// Score of the game
+static uint8_t my_score = 0;
+volatile uint8_t received_score = 0;
+static char char_buffer_score[32];
 
 #define Q_SIZE 1   // must be a power of 2
 typedef struct {
@@ -328,11 +334,12 @@ void wallsAndEdges(Ball* b, BallQueue* out)
     // Outer wall
     if (hitLeft(b->x) && b->vx < 0) {
         spawnBall(b);
+        my_score++;
     }
 
     // Transfer to Board B
     else if (hitRight(b->x) && b->vx > 0) {
-        BallMsg m = {b->y, b->vx, b->vy};
+        BallMsg m = {b->y, b->vx, b->vy, my_score};
 
         if (q_push(out, m)) {
             b->active = false;
@@ -362,11 +369,12 @@ void wallsAndEdges(Ball* b, BallQueue* out)
     // Outer wall
     if (hitRight(b->x) && b->vx > 0) {
         spawnBall(b);
+        my_score++;
     }
 
     // Transfer to Board A
     else if (hitLeft(b->x) && b->vx < 0) {
-        BallMsg m = {b->y, b->vx, b->vy};
+        BallMsg m = {b->y, b->vx, b->vy, my_score};
 
         if (q_push(out, m)) {
             b->active = false;
@@ -470,10 +478,12 @@ static PT_THREAD(protothread_anim(struct pt *pt))
         drawWalls();
 
         if (SHOW_LINK_STATS) {
-            drawTextAscii(10, 10, char_buffer_sent, WHITE, BLACK);
-            drawTextAscii(10, 20, char_buffer_recv, WHITE, BLACK);
-            drawTextAscii(10, 30, char_buffer_balls, WHITE, BLACK);
+            drawTextAscii(10, 20, char_buffer_sent, WHITE, BLACK);
+            drawTextAscii(10, 30, char_buffer_recv, WHITE, BLACK);
+            drawTextAscii(10, 40, char_buffer_balls, WHITE, BLACK);
         }
+
+        drawTextAscii(10, 10, char_buffer_score, WHITE, BLACK);
     }
 
     PT_END(pt);
@@ -481,7 +491,7 @@ static PT_THREAD(protothread_anim(struct pt *pt))
 
 static PT_THREAD(protothread_link_tx(struct pt *pt))
 {
-    static uint8_t pkt[6];
+    static uint8_t pkt[7];
     BallMsg m;
 
     PT_BEGIN(pt);
@@ -500,8 +510,10 @@ static PT_THREAD(protothread_link_tx(struct pt *pt))
         pkt[4] = (uint8_t)((uint16_t)m.vy >> 8);
         pkt[5] = (uint8_t)m.vy;
 
-        if (sendto(SOCKET_UDP, pkt, 6,
-                   g_peer_ip, UDP_PORT) == 6) {
+        pkt[6] = m.score;  
+
+        if (sendto(SOCKET_UDP, pkt, 7,
+                   g_peer_ip, UDP_PORT) == 7) {
             msgs_sent++;
         }
         else {
@@ -531,7 +543,7 @@ static PT_THREAD(protothread_link_rx(struct pt *pt))
             &from_port
         );
 
-        if (len != 6) {
+        if (len != 7) {
             msgs_bad++;
             continue;
         }
@@ -549,6 +561,9 @@ static PT_THREAD(protothread_link_rx(struct pt *pt))
         m.vy = (fix5_11)(
             ((uint16_t)pkt[4] << 8) | pkt[5]
         );
+
+        m.score = pkt[6];
+        received_score = m.score;
 
         if (m.y < Y_MIN) m.y = Y_MIN;
         if (m.y > Y_MAX) m.y = Y_MAX;
@@ -585,6 +600,9 @@ static PT_THREAD(protothread_stats(struct pt *pt))
 
         snprintf(char_buffer_balls, sizeof(char_buffer_balls),
                  "Balls: %d", (int)ball.active);
+
+        snprintf(char_buffer_score, sizeof(char_buffer_score),
+                 "Score: %d", (int)(received_score));
 
         PT_YIELD_usec(100000);
     }
