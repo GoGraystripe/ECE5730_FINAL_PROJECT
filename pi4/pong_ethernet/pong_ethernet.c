@@ -6,6 +6,7 @@
 #include <string.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdlib.h>
 
 #include "hardware/adc.h"
 
@@ -79,7 +80,7 @@ typedef short fix5_11 ;
 // === screen + ball sizes ============================================
 // Balls are drawn as BALL_SIZE x BALL_SIZE squares with (x,y) as the top
 // left corner, so the ball's right edge is at x + BALL_SIZE - 1.
-#define BALL_SIZE 2
+#define BALL_SIZE 10
 
 // Outer walls get a 1 px white border line, so keep balls just inside it.
 // The shared wall has no border line -- the two screens should look like
@@ -127,8 +128,8 @@ typedef short fix5_11 ;
 #define PADDLE_X     (SCREEN_W - 10 - PADDLE_W)
 #define PADDLE_FACE  int_to_pos(PADDLE_X)
 #endif
-#define PADDLE_HALF = PADDLE_H/2
-#define MAX_OFFSET = (PADDLE_H + BALL_SIZE)/2 -1 
+#define PADDLE_HALF (PADDLE_H / 2)
+#define MAX_OFFSET  ((PADDLE_H + BALL_SIZE)/2 - 1)
 
 // === GPIO pins ====================================================
 #define BUTTON_PIN 2
@@ -269,14 +270,16 @@ static bool q_pop(BallQueue* q, BallMsg* m)
 }
 
 void aimFromPaddle(Ball* b) {
-    fix11_5 ball_center = b->y + BALL_SIZE/2
-    fix11_5 paddle_center = paddle_y + PADDLE_HALF
-    fix11_5 offset = ball_center - paddle_center
+    fix11_5 ball_center = pos_to_int(b->y) + BALL_SIZE/2 ;
+    fix11_5 paddle_center = paddle_y + PADDLE_HALF ;
+    fix11_5 offset = ball_center - paddle_center ;
 
     // should implement some sort of clamping shere
+    if (offset > MAX_OFFSET) offset = MAX_OFFSET ;
+    if (offset < -MAX_OFFSET) offset = -MAX_OFFSET ; 
 
     // steeepnesss
-    b->vy = (uint32_t(abs(ball->vx) * offset))/MAX_OFFSET;
+    b->vy = (fix5_11)((abs(b->vx) * offset ) / MAX_OFFSET ) ;
 
 
 }
