@@ -350,7 +350,7 @@
       ctx.textBaseline = 'bottom';
       ctx.fillText('Move your mouse or finger here to play', P.W / 4, P.H - 16);
     }
-    ctx.fillText('AI (MoE)', 3 * P.W / 4, 46);
+    ctx.fillText('AI', 3 * P.W / 4, 46);
   }
 
   var CSS =
