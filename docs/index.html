@@ -224,7 +224,7 @@ body.collapsed .toggle::before{content:"\203A"}
     <p>The model was trained on a laptop against exactly the same game physics as the boards, then exported to C so the firmware can
       compile it in. It learned by imitation: a hand-written teacher that simulates the ball forward and moves to where it
       will land showed the right move for each frame, then the model played on its own while the teacher labelled the situations
-      it actually ran into (DAgger).</p>
+      it actually ran into (<a href="https://arxiv.org/abs/1011.0686">DAgger</a>).</p>
     <p>Below is the model playing the actual game, and you can play against it: move your mouse or finger over the game, or click it
       and use the arrow keys. The ball's colour shows which expert is steering the AI paddle. Red is E0, used when the ball will reach the AI with no more
       wall bounces. Yellow is E1, one bounce left. Cyan is E2, two or three bounces left. A white box around the ball means that
@@ -337,6 +337,7 @@ body.collapsed .toggle::before{content:"\203A"}
     <h2>References</h2>
     <ol class="refs">
       <li>R. A. Jacobs, M. I. Jordan, S. J. Nowlan, G. E. Hinton. <a href="https://doi.org/10.1162/neco.1991.3.1.79">Adaptive Mixtures of Local Experts</a>. Neural Computation 3(1), 1991.</li>
+      <li>S. Ross, G. J. Gordon, J. A. Bagnell. <a href="https://arxiv.org/abs/1011.0686">A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning</a> (DAgger). AISTATS 2011.</li>
       <li>A. Q. Jiang et al. <a href="https://arxiv.org/abs/2401.04088">Mixtral of Experts</a>. 2024.</li>
       <li>DeepSeek-AI. <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3 Technical Report</a>. 2024.</li>
       <li>Raspberry Pi Ltd. <a href="https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf">RP2350 Datasheet</a> and <a href="https://www.raspberrypi.com/products/raspberry-pi-pico-2/">Raspberry Pi Pico 2</a>.</li>
