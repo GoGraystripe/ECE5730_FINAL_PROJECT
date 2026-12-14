@@ -143,7 +143,7 @@ body.collapsed .toggle::before{content:"\203A"}
   <section id="intro">
     <h2>Introduction</h2>
     <div class="placeholder video">Video: the game running on all four boards</div>
-    <p>A human plays Pong across two VGA screens against an AI paddle. The AI is a small mixture-of-experts network whose experts
+    <p>A human plays <a href="https://en.wikipedia.org/wiki/Pong">Pong</a> across two VGA screens against an AI paddle. The AI is a small <a href="https://en.wikipedia.org/wiki/Mixture_of_experts">mixture-of-experts</a> network whose experts
       are spread over four Raspberry Pi Pico 2 boards that talk UDP over Ethernet through a switch.</p>
     <p>A mixture of experts splits a model into several smaller expert networks and a router that picks which expert handles each
       input, so only one expert has to run. The idea comes from Jacobs, Jordan, Nowlan and Hinton (&ldquo;Adaptive Mixtures of Local
@@ -246,7 +246,7 @@ body.collapsed .toggle::before{content:"\203A"}
 
   <section id="hardware">
     <h2>Hardware</h2>
-    <p>The system is four Raspberry Pi Pico 2 boards, four <a href="https://docs.wiznet.io/Product/Chip/Chip_Related_modules/wiznet_ethernet_hat">WIZnet Ethernet HATs</a>, a TP-Link 5-port Gigabit desktop switch and two VGA monitors.
+    <p>The system is four Raspberry Pi Pico 2 boards, four <a href="https://docs.wiznet.io/Product/Chip/Chip_Related_modules/wiznet_ethernet_hat">WIZnet Ethernet HATs</a>, a <a href="https://www.tp-link.com/us/home-networking/5-port-switch/">TP-Link 5-port Gigabit desktop switch</a> and two VGA monitors.
       The HAT puts a WIZnet W5100S on the Pico's SPI bus. The W5100S does TCP/IP in hardware and gives us four sockets, so the
       Pico only has to move bytes in and out of it.</p>
     <figure>
