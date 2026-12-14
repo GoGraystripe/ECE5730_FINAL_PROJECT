@@ -147,8 +147,8 @@ body.collapsed .toggle::before{content:"\203A"}
     <p>A human plays <a href="https://en.wikipedia.org/wiki/Pong">Pong</a> across two VGA screens against an AI paddle. The AI is a small <a href="https://en.wikipedia.org/wiki/Mixture_of_experts">mixture-of-experts</a> network whose experts
       are spread over four Raspberry Pi Pico 2 boards that talk UDP over Ethernet through a switch.</p>
     <p>A mixture of experts splits a model into several smaller expert networks and a router that picks which expert handles each
-      input, so only one expert has to run. The idea comes from Jacobs, Jordan, Nowlan and Hinton (&ldquo;Adaptive Mixtures of Local
-      Experts&rdquo;, 1991). Today it is one of the standard ways to scale large language models such as Mixtral and DeepSeek-V3,
+      input, so only one expert has to run. The idea comes from Jacobs, Jordan, Nowlan and Hinton (<a href="https://doi.org/10.1162/neco.1991.3.1.79">&ldquo;Adaptive Mixtures of Local
+      Experts&rdquo;</a>, 1991). Today it is one of the standard ways to scale large language models such as <a href="https://arxiv.org/abs/2401.04088">Mixtral</a> and <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3</a>,
       which spread their experts across many chips. This project does the same thing at the smallest possible scale: three experts
       on $5 microcontrollers and an Ethernet switch between them.</p>
   </section>
