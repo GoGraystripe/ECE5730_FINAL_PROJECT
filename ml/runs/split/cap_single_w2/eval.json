@@ -1,0 +1,116 @@
+{
+  "ai_miss_rate": 0.11562115621156212,
+  "hu_miss_rate": 0.17688679245283018,
+  "switches_per_crossing": 0.0,
+  "bounce_count_change_rate": 0.7087189478811495,
+  "expert_share": [
+    1.0
+  ],
+  "mean_top_prob": 1.0,
+  "miss_by_bounces": {
+    "0": [
+      491,
+      0.05702647657841141
+    ],
+    "1": [
+      649,
+      0.1016949152542373
+    ],
+    "2": [
+      417,
+      0.15827338129496402
+    ],
+    "3": [
+      69,
+      0.4057971014492754
+    ]
+  },
+  "miss_by_emergency": {
+    "no": [
+      5,
+      0.0
+    ],
+    "yes": [
+      1621,
+      0.11597779148673658
+    ]
+  },
+  "nmi": {
+    "role": 0.0,
+    "role_approaching": 0.0,
+    "bounce": 0.0,
+    "half": 0.0,
+    "direction": 0.0,
+    "t_bin": 0.0
+  },
+  "nmi_shuffled": {
+    "role": 0.0,
+    "role_approaching": 0.0,
+    "bounce": 0.0,
+    "half": 0.0,
+    "direction": 0.0,
+    "t_bin": 0.0
+  },
+  "role_table": [
+    [
+      1.0
+    ],
+    [
+      1.0
+    ],
+    [
+      1.0
+    ],
+    [
+      1.0
+    ]
+  ],
+  "role_counts": [
+    26228,
+    29317,
+    226885,
+    293570
+  ],
+  "bounce_table": [
+    [
+      1.0
+    ],
+    [
+      1.0
+    ],
+    [
+      1.0
+    ],
+    [
+      1.0
+    ]
+  ],
+  "bounce_counts": [
+    154117,
+    107853,
+    19574,
+    886
+  ],
+  "move_acc": 0.5038142361111111,
+  "move_acc_by_bounce": {
+    "0": 0.38991156069739225,
+    "1": 0.5784447349633297,
+    "2": 0.7551854500868499,
+    "3": 0.8115124153498872
+  },
+  "move_acc_by_role": {
+    "aim": 0.142252554521885,
+    "emergency": 0.3374151516185149,
+    "track": 0.5481058686118518,
+    "reposition": 0.5185032530571925
+  },
+  "teacher_emergency_share": 0.05089756944444444,
+  "sizes": {
+    "pico_a_params": 3525,
+    "pico_a_bytes": 14100,
+    "expert_params": 164,
+    "expert_bytes": 656,
+    "to_expert_bytes": 132,
+    "from_expert_bytes": 128
+  }
+}

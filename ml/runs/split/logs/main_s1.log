@@ -1,0 +1,18 @@
+[A_w4_s1] round 0 beta 1.00 AI miss 0.000 (19.9 s)
+[A_w4_s1] round 1 beta 0.50 AI miss 0.269 (59.7 s)
+[A_w4_s1] round 2 beta 0.25 AI miss 0.021 (113.7 s)
+[A_w4_s1] round 3 beta 0.00 AI miss 0.018 (208.1 s)
+[A_w4_s1] evaluating
+[A_w4_s1] done: AI miss 0.026
+[B_w4_s1] round 0 beta 1.00 AI miss 0.000 (21.5 s)
+[B_w4_s1] round 1 beta 0.50 AI miss 0.258 (63.7 s)
+[B_w4_s1] round 2 beta 0.25 AI miss 0.020 (113.4 s)
+[B_w4_s1] round 3 beta 0.00 AI miss 0.003 (182.6 s)
+[B_w4_s1] evaluating
+[B_w4_s1] done: AI miss 0.136
+[C_w4_s1] round 0 beta 1.00 AI miss 0.000 (23.3 s)
+[C_w4_s1] round 1 beta 0.50 AI miss 0.262 (65.6 s)
+[C_w4_s1] round 2 beta 0.25 AI miss 0.003 (121.2 s)
+[C_w4_s1] round 3 beta 0.00 AI miss 0.005 (197.3 s)
+[C_w4_s1] evaluating
+[C_w4_s1] done: AI miss 0.021

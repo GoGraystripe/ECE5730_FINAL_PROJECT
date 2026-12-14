@@ -1,0 +1,12 @@
+[cap_single_w8] round 0 beta 1.00 AI miss 0.000 (22.1 s)
+[cap_single_w8] round 1 beta 0.50 AI miss 0.342 (73.4 s)
+[cap_single_w8] round 2 beta 0.25 AI miss 0.013 (140.4 s)
+[cap_single_w8] round 3 beta 0.00 AI miss 0.018 (212.8 s)
+[cap_single_w8] evaluating
+[cap_single_w8] done: AI miss 0.023
+[cap_moe_w4] round 0 beta 1.00 AI miss 0.000 (21.9 s)
+[cap_moe_w4] round 1 beta 0.50 AI miss 0.331 (68.0 s)
+[cap_moe_w4] round 2 beta 0.25 AI miss 0.014 (126.7 s)
+[cap_moe_w4] round 3 beta 0.00 AI miss 0.007 (197.6 s)
+[cap_moe_w4] evaluating
+[cap_moe_w4] done: AI miss 0.026
