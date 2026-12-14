@@ -1,6 +1,44 @@
 # ECE5730_FINAL_PROJECT
 This is the working repository for our final project in ECE 5730. 
 
+# Four-Pico MoE Pong (`moe_pong/`)
+A human plays Pong across two VGA screens against an AI paddle. The AI is a small
+mixture-of-experts network split over four Raspberry Pi Pico 2 boards that talk UDP
+over WIZnet W5100S Ethernet through a switch:
+
+| Board | IP | Runs |
+|---|---|---|
+| Human Pico | 192.168.11.2 | left screen, slide-pot paddle; sends ball/paddle state every frame |
+| AI Pico | 192.168.11.3 | right screen; MoE trunk, router, head and expert E0 (0 wall bounces left) |
+| Expert-1 Pico | 192.168.11.4 | expert E1 (1 bounce left) |
+| Expert-2 Pico | 192.168.11.5 | expert E2 (2-3 bounces left) |
+
+The ball's colour shows the expert in charge: red E0, yellow E1, cyan E2. A white box around
+it means that frame's remote expert didn't answer in time and the AI Pico computed it itself.
+The model (`ml/`, trained on laptop, run `sp_B_w4_s0`) uses exactly the game physics in
+`pi4/pong_ethernet/pong_ethernet.c`. Design choices: `DECISIONS.md`. Measurements: `METRICS.md`.
+
+## Build and flash (Windows, Pico VS Code extension installed)
+```powershell
+powershell -File tools\build.ps1            # all four firmwares -> moe_pong\build
+powershell -File tools\boards.ps1           # COM port + USB serial of each connected Pico
+# put each board's USB serial in tools\boards.json (human, ai, e1, e2), then:
+powershell -File tools\flash.ps1 -Role all
+powershell -File tools\monitor.ps1          # STAT/INFO lines from every board, logged to logs\
+```
+Every board prints one `STAT` line per second over USB serial. The AI Pico also runs a golden
+test of the model (3,600 recorded frames) and a link test to both expert boards at boot, and
+repeats the results in `INFO` lines every 5 s.
+
+## How AI was used
+I (Ludvig) designed the system and made the design decisions; AI (Claude Code) generated most
+of the implementation: the training pipeline in `ml/`, the C export, the `moe_pong` firmware and
+the tools. Decisions Claude proposed during implementation are marked *proposed* in
+`DECISIONS.md` until I confirm them.
+
+## Credits
+_To be written by Ludvig: Spencer's and Otto's parts._
+
 
 # Possible ideas and threads
 - Scheduler
