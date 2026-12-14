@@ -259,7 +259,6 @@ body.collapsed .toggle::before{content:"\203A"}
       Pico only has to move bytes in and out of it.</p>
     <figure>
       <img src="img/game-boards.webp" alt="Two Raspberry Pi Pico 2 boards on a breadboard, each with a VGA connector and a WIZnet Ethernet HAT wired beside it, Ethernet cables plugged in" loading="lazy">
-      <figcaption>The two game boards on the bench. Each Pico drives a VGA connector through a resistor network, and its Ethernet HAT sits beside it, jumper-wired to spi1.</figcaption>
     </figure>
     <p>On the expert boards the HAT simply plugs on top of the Pico and uses its default pins. That doesn't work on the two game
       boards: the VGA driver already uses GP16&ndash;21, which are exactly the HAT's default SPI pins. So on those boards the HAT sits
