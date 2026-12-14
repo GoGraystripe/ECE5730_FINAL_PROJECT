@@ -146,9 +146,6 @@ body.collapsed .toggle::before{content:"\203A"}
       Experts&rdquo;, 1991). Today it is one of the standard ways to scale large language models such as Mixtral and DeepSeek-V3,
       which spread their experts across many chips. This project does the same thing at the smallest possible scale: three experts
       on $5 microcontrollers and an Ethernet switch between them.</p>
-    <p>The ball's colour shows which expert is steering the AI paddle. Red is E0, used when the ball will reach the AI with no more
-      wall bounces. Yellow is E1, one bounce left. Cyan is E2, two or three bounces left. A white box around the ball means that
-      frame's remote expert didn't answer in time, so the AI board computed it itself.</p>
   </section>
 
   <section id="system">
@@ -216,7 +213,9 @@ body.collapsed .toggle::before{content:"\203A"}
       E1 99% of one-bounce frames, and E2 95&ndash;100% of two- and three-bounce frames.</p>
     <p>The model was trained on a laptop against exactly the same game physics as the boards, then exported to C so the firmware can
       compile it in.</p>
-    <p>Below is the model playing the actual game. The ball's colour shows the expert in charge.</p>
+    <p>Below is the model playing the actual game. The ball's colour shows which expert is steering the AI paddle. Red is E0, used when the ball will reach the AI with no more
+      wall bounces. Yellow is E1, one bounce left. Cyan is E2, two or three bounces left. A white box around the ball means that
+      frame's remote expert didn't answer in time, so the AI board computed it itself.</p>
     <figure class="big">
       <canvas id="moe-canvas" class="moe-canvas"></canvas>
     </figure>
