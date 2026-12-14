@@ -77,6 +77,8 @@ figcaption{margin-top:.5rem;font-size:.8rem;color:#7a7a7a;font-family:"PT Sans",
 .wide{max-width:none}
 .moe-canvas{display:block;width:100%;max-width:44rem;margin:0 auto;border-radius:4px}
 .placeholder.video{padding:6rem 1rem}
+.video{position:relative;aspect-ratio:16/9;width:100%}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:3px}
 .refs{font-size:.85rem;padding-left:1.4rem}
 .refs li{margin-bottom:.4rem}
 .placeholder{margin:1.5rem 0;padding:2.5rem 1rem;border:2px dashed #ddd;border-radius:4px;text-align:center;color:#9a9a9a;font-family:"PT Sans",sans-serif;font-size:.85rem}
@@ -142,7 +144,10 @@ body.collapsed .toggle::before{content:"\203A"}
 
   <section id="intro">
     <h2>Introduction</h2>
-    <div class="placeholder video">Video: the game running on all four boards</div>
+    <figure>
+      <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/6Z2_qWzopzU" title="Four-Pico MoE Pong demo video" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+      <figcaption>Demo video. <a href="https://youtu.be/6Z2_qWzopzU">Watch on YouTube</a>.</figcaption>
+    </figure>
     <p>A human plays <a href="https://en.wikipedia.org/wiki/Pong">Pong</a> across two VGA screens against an AI paddle. The AI is a small <a href="https://en.wikipedia.org/wiki/Mixture_of_experts">mixture-of-experts</a> network whose experts
       are spread over four Raspberry Pi Pico 2 boards that talk UDP over Ethernet through a switch.</p>
     <p>A mixture of experts splits a model into several smaller expert networks and a router that picks which expert handles each
@@ -216,7 +221,9 @@ body.collapsed .toggle::before{content:"\203A"}
     <p>The router was never told about bounces. It learned the split by itself: in simulation E0 handles 98% of zero-bounce frames,
       E1 99% of one-bounce frames, and E2 95&ndash;100% of two- and three-bounce frames.</p>
     <p>The model was trained on a laptop against exactly the same game physics as the boards, then exported to C so the firmware can
-      compile it in.</p>
+      compile it in. It learned by imitation: a hand-written teacher that simulates the ball forward and moves to where it
+      will land showed the right move for each frame, then the model played on its own while the teacher labelled the situations
+      it actually ran into (DAgger).</p>
     <p>Below is the model playing the actual game, and you can play against it: move your mouse or finger over the game, or click it
       and use the arrow keys. The ball's colour shows which expert is steering the AI paddle. Red is E0, used when the ball will reach the AI with no more
       wall bounces. Yellow is E1, one bounce left. Cyan is E2, two or three bounces left. A white box around the ball means that
