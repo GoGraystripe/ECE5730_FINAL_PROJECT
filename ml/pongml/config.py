@@ -55,6 +55,25 @@ class PhysicsConfig:
     # ball never stalls or turns around in mid-air
     min_vx_floor: int = 1024
 
+    # --- two-board Pico details (pi4/pong_ethernet.c), off by default ---
+    # screens: the field is two screens of field_w/2. A ball whose top-left
+    #   x passes the left screen's X_MAX (w/2 - ball) going right is handed
+    #   over and appears at the right screen's x = 0 (full x = w/2); going
+    #   left past full x = w/2 it appears at the left screen's X_MAX.
+    screens: bool = False
+    # face_inclusive: paddle crossing counts when the ball lands exactly on
+    #   the face (<= / >= in the C instead of < / >)
+    face_inclusive: bool = False
+    # edge_out: a miss is when the ball's top-left passes the outer wall
+    #   limit (x < 1 on the left, x > w - 1 - ball on the right), not when it
+    #   has fully left the field
+    edge_out: bool = False
+    # serve: "range" = pong_test (field center, |vx| in [min_vx, max_vx],
+    #   vy in [-max_vy, max_vy]); "screen" = pong_ethernet spawnBall(): at the
+    #   center (w/4 or 3w/4, h/2) of the screen that missed, vx = +-min_vx,
+    #   vy = +-max_vy, signs random
+    serve: str = "range"
+
 
 # Condition parameters (all raw fixed point):
 #   g: added to vy every frame (gravity)

@@ -18,6 +18,19 @@ def split_physics(**kw):
     return PhysicsConfig(**base)
 
 
+def pico_physics(**kw):
+    """Spencer's two-board game (pi4/pong_ethernet.c, main @ 53405c5):
+    10 px ball (MAX_OFFSET 44), serve vx +-3 / vy +-1 px/frame at the center
+    of the screen that missed, speed cap 12 px/frame per component, no
+    minimum |vx| after a paddle hit, UDP handover at the seam, miss at the
+    outer wall limit, paddle face counted inclusively."""
+    base = dict(ball_size=10, hit_angle="replace", min_vx=6144, max_vx=6144,
+                max_vy=2048, min_hit_vx=0, max_speed=24576, screens=True,
+                face_inclusive=True, edge_out=True, serve="screen")
+    base.update(kw)
+    return PhysicsConfig(**base)
+
+
 def split_human():
     # better than the old scripted human, so rallies last long enough for
     # the ball to speed up (fast balls are what force "emergency" moves)

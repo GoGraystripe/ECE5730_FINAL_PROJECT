@@ -54,6 +54,12 @@ class Geometry:
         self.by0 = int_to_pos(by0, cfg)
         self.by1 = int_to_pos(by0 + cfg.bumper_h, cfg)
         self.center_x = int_to_pos((cfg.field_w - B) // 2, cfg)
+        half = cfg.field_w // 2
+        self.seam = int_to_pos(half, cfg)               # right screen's x = 0
+        self.seam_l = int_to_pos(half - B, cfg)         # left screen's X_MAX
+        self.edge_l = int_to_pos(1, cfg)                # left screen's X_MIN
+        self.serve_x = (int_to_pos(half // 2, cfg), int_to_pos(half + half // 2, cfg))
+        self.serve_y = int_to_pos(cfg.field_h // 2, cfg)
         self.center_y = int_to_pos((cfg.field_h - B) // 2, cfg)
 
 
@@ -172,6 +178,7 @@ def advance(x, y, vx, vy, prm, cfg: PhysicsConfig, geo: Geometry,
             vx, vy = _speed_up(hit, vx, vy, cfg)
 
     ev = {"wall": wall}
+    inc = cfg.face_inclusive
     # --- right side ----------------------------------------------------
     if right == "wall":
         m = (x > geo.x_max) & (vx > 0)
@@ -180,7 +187,8 @@ def advance(x, y, vx, vy, prm, cfg: PhysicsConfig, geo: Geometry,
         vx, vy = _speed_up(m, vx, vy, cfg)
         ev["right_hit"] = m
     else:
-        cross = (vx > 0) & (old_x <= geo.r_face) & (x > geo.r_face)
+        past = (x >= geo.r_face) if inc else (x > geo.r_face)
+        cross = (vx > 0) & (old_x <= geo.r_face) & past
         if right == "stop":
             ev["right_cross"] = cross
         else:
@@ -190,14 +198,16 @@ def advance(x, y, vx, vy, prm, cfg: PhysicsConfig, geo: Geometry,
             vx, vy = apply_hit_angle(hit, y, ai_y, vx, vy, cfg)
             vx, vy = _speed_up(hit, vx, vy, cfg)
             ev["right_hit"] = hit
-            ev["right_out"] = x > geo.r_out
+            ev["right_out"] = (x > geo.x_max) & (vx > 0) if cfg.edge_out else x > geo.r_out
 
     # --- left side (pong_test's paddle check) ---------------------------
-    cross = (vx < 0) & (old_x >= geo.l_face) & (x < geo.l_face)
+    past = (x <= geo.l_face) if inc else (x < geo.l_face)
+    cross = (vx < 0) & (old_x >= geo.l_face) & past
     if left == "stop":
         ev["left_cross"] = cross
         ev["left_hit"] = np.zeros_like(cross)
         ev["left_out"] = np.zeros_like(cross)
+        x = _handover(old_x, x, vx, cfg, geo)
         return x, y, vx, vy, ev
     hit = cross if left == "wall" else cross & _overlap(y, hu_y, cfg)
     x = np.where(hit, geo.l_face, x)
@@ -206,12 +216,35 @@ def advance(x, y, vx, vy, prm, cfg: PhysicsConfig, geo: Geometry,
         vx, vy = apply_hit_angle(hit, y, hu_y, vx, vy, cfg)
     vx, vy = _speed_up(hit, vx, vy, cfg)
     ev["left_hit"] = hit
-    ev["left_out"] = x < geo.l_out
+    ev["left_out"] = (x < geo.edge_l) & (vx < 0) if cfg.edge_out else x < geo.l_out
+    x = _handover(old_x, x, vx, cfg, geo)
     return x, y, vx, vy, ev
 
 
-def spawn(n, cfg: PhysicsConfig, geo: Geometry, rng: np.random.Generator):
-    """pong_test spawnBall(): center, |vx| in [MIN_VX, MAX_VX], random sign."""
+def _handover(old_x, x, vx, cfg, geo):
+    """Two screens: the ball jumps across the seam like the UDP handover
+    (the C checks this after the paddles, in the same frame).
+    Left screen -> right: top-left x passes X_MAX = w/2 - ball, reappears at w/2.
+    Right screen -> left: x goes below w/2, reappears at w/2 - ball."""
+    if not cfg.screens:
+        return x
+    right = (vx > 0) & (old_x <= geo.seam_l) & (x > geo.seam_l)
+    left = (vx < 0) & (old_x >= geo.seam) & (x < geo.seam)
+    return np.where(right, geo.seam, np.where(left, geo.seam_l, x))
+
+
+def spawn(n, cfg: PhysicsConfig, geo: Geometry, rng: np.random.Generator, side=None):
+    """pong_test spawnBall(): center, |vx| in [MIN_VX, MAX_VX], random sign.
+    serve="screen": pong_ethernet spawnBall() on the screen that missed
+    (side: 0 = left, 1 = right, None = random)."""
+    if cfg.serve == "screen":
+        if side is None:
+            side = rng.integers(0, 2, n)
+        x = np.where(np.asarray(side) == 1, geo.serve_x[1], geo.serve_x[0]).astype(np.int64)
+        y = np.full(n, geo.serve_y, dtype=np.int64)
+        vx = np.where(rng.integers(0, 2, n) == 1, cfg.min_vx, -cfg.min_vx).astype(np.int64)
+        vy = np.where(rng.integers(0, 2, n) == 1, cfg.max_vy, -cfg.max_vy).astype(np.int64)
+        return x, y, vx, vy
     x = np.full(n, geo.center_x, dtype=np.int64)
     y = np.full(n, geo.center_y, dtype=np.int64)
     vx = rng.integers(cfg.min_vx, cfg.max_vx + 1, n).astype(np.int64)

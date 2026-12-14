@@ -165,7 +165,8 @@ class Arena:
         st["hu_hits"] += int(ev["left_hit"].sum())
         if out.any():
             i = np.nonzero(out)[0]
-            x, y, vx, vy = spawn(len(i), c, self.geo, self.rng)
+            x, y, vx, vy = spawn(len(i), c, self.geo, self.rng,
+                                 side=ev["right_out"][i].astype(np.int64))
             self.x[i], self.y[i], self.vx[i], self.vy[i] = x, y, vx, vy
             self.last_cross[i] = -1
             self.cross_walls[i] = 0

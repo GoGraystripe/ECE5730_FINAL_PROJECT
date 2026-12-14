@@ -2,14 +2,17 @@
 
     uv run python run_split.py train NAME [NAME ...]   # train + evaluate runs
     uv run python run_split.py report                  # write runs/split/split_REPORT.md
+    uv run python run_split.py export NAME             # weights + golden vectors -> c/
 
 Run names:
     cap_single_w{W}            one expert, hidden width W (capacity sweep)
     cap_moe_w{W}               3 experts, router C, seed 0, width W
     {A|B|C}_w{W}_s{S}          router variant, expert width, seed
+    sp_{A|B|C}_w{W}_s{S}       same on Spencer's pong_ethernet physics (use SPLIT_OUT=runs/spencer)
     guided_{role|bounce}_w{W}_s{S}   router C plus a fading MI nudge
 """
 import json
+import os
 import re
 import sys
 from dataclasses import replace
@@ -17,13 +20,14 @@ from pathlib import Path
 
 import numpy as np
 
-from pongml.split.config import SplitConfig
+from pongml.split.config import SplitConfig, pico_physics
 from pongml.split.env import ROLES
 from pongml.split.evaluate import (assignments_on, common_dataset, evaluate, nmi,
                                    seed_agreement)
 from pongml.split.train import load, play, train
 
-OUT = Path(__file__).parent / "runs" / "split"
+# SPLIT_OUT=runs/spencer keeps runs on other physics apart from runs/split
+OUT = Path(os.environ.get("SPLIT_OUT", Path(__file__).parent / "runs" / "split"))
 
 
 def config_for(name):
@@ -37,6 +41,10 @@ def config_for(name):
     m = re.fullmatch(r"([ABC])_w(\d+)_s(\d+)", name)
     if m:
         return replace(base, router=m[1], expert_width=int(m[2]), seed=int(m[3]))
+    m = re.fullmatch(r"sp_([ABC])_w(\d+)_s(\d+)", name)
+    if m:   # Spencer's pong_ethernet physics; slow ball, so fewer, longer games
+        return replace(base, physics=pico_physics(), router=m[1], expert_width=int(m[2]),
+                       seed=int(m[3]), games=384, frames=1800)
     m = re.fullmatch(r"guided_(role|bounce)_w(\d+)_s(\d+)", name)
     if m:
         return replace(base, router="C", expert_width=int(m[2]), seed=int(m[3]),
@@ -77,7 +85,7 @@ def cmd_train(names):
             np.save(d / "assign.npy", assignments_on(sc, model, common).astype(np.int8))
         print(f"[{name}] done: AI miss {res['ai_miss_rate']:.3f}", flush=True)
     if not (OUT / "teacher.json").exists():
-        _, st = play(SplitConfig(), None, games=384, frames=1500, seed=4242, record=False)
+        _, st = play(config_for(names[0]), None, games=384, frames=1500, seed=4242, record=False)
         (OUT / "teacher.json").write_text(json.dumps(st, indent=2))
 
 
@@ -155,7 +163,7 @@ def cmd_report():
                  f"{dict(zip(ROLES, e0['role_counts']))}.")
         L.append("")
 
-    main = {k: v for k, v in runs.items() if re.fullmatch(r"[ABC]_w\d+_s\d+", k)}
+    main = {k: v for k, v in runs.items() if re.fullmatch(r"(sp_)?[ABC]_w\d+_s\d+", k)}
     guided = {k: v for k, v in runs.items() if k.startswith("guided_")}
     for title, group in (("2. Emergent runs (no guidance)", main), ("3. Guided runs (fading nudge; none were needed)", guided)):
         if not group:
@@ -217,3 +225,6 @@ if __name__ == "__main__":
         cmd_eval(sys.argv[2:])
     elif sys.argv[1] == "report":
         cmd_report()
+    elif sys.argv[1] == "export":
+        from pongml.split.export import export
+        export(OUT / sys.argv[2])
