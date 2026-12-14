@@ -271,7 +271,14 @@
     this.pending = 2; this.cur = -1;
     this.score = { human: 0, ai: 0 };
     this.out = null; this.frame = 0;
+    this.player = null; this.lastInput = -1e9;   /* visitor's paddle target (top px), if playing */
   }
+  var PLAYER_SPEED = 20;        /* px per frame the visitor's paddle can move */
+  var PLAYER_IDLE = 300;        /* frames (5 s) without input before the scripted player takes over */
+  Game.prototype.setPlayer = function (topPx) {
+    this.player = clamp(Math.round(topPx), G.padMin, G.padMax);
+    this.lastInput = this.frame;
+  };
   Game.prototype.aiY = function () { return this.aiQ >> 5; };
   Game.prototype.step = function () {
     var b = this.ball;
@@ -279,7 +286,13 @@
     this.aiQ = clamp(this.aiQ + MOVE_DELTA[this.pending], G.padMin << 5, G.padMax << 5);
     /* 2. left paddle */
     var oldVx = b.vx;
-    this.huY = this.opp.update(b);
+    if (this.player !== null && this.frame - this.lastInput < PLAYER_IDLE) {
+      this.huY = clamp(this.huY + clamp(this.player - this.huY, -PLAYER_SPEED, PLAYER_SPEED), G.padMin, G.padMax);
+      this.opp.y = this.huY;
+    } else {
+      this.player = null;
+      this.huY = this.opp.update(b);
+    }
     /* 3. ball */
     var ev = advance(b, this.huY, this.aiY(), 'paddle', 'paddle');
     var serve = ev.leftOut || ev.rightOut;
@@ -330,7 +343,13 @@
     ctx.fillText(String(game.score.ai), 3 * P.W / 4, 14);
     ctx.font = '13px "Courier New", monospace';
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.fillText('HUMAN (scripted)', P.W / 4, 46);
+    ctx.fillText(game.player !== null ? 'YOU' : 'HUMAN (scripted)', P.W / 4, 46);
+    if (game.player === null) {
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.font = '16px "Courier New", monospace';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('Move your mouse or finger here to play', P.W / 4, P.H - 16);
+    }
     ctx.fillText('AI (MoE)', 3 * P.W / 4, 46);
   }
 
@@ -456,6 +475,26 @@
         u.play.textContent = ctl.paused ? 'Play' : 'Pause';
         u.speed.textContent = 'Speed: ' + ctl.speed + 'x';
       }
+      /* the visitor plays the left paddle: mouse, touch or arrow keys */
+      function aim(clientY) {
+        var r = canvas.getBoundingClientRect();
+        game.setPlayer((clientY - r.top) / r.height * P.H - P.PAD_H / 2);
+      }
+      canvas.style.touchAction = 'none';
+      canvas.tabIndex = 0;
+      canvas.addEventListener('pointermove', function (e) { aim(e.clientY); });
+      canvas.addEventListener('pointerdown', function (e) { aim(e.clientY); canvas.focus({ preventScroll: true }); });
+      var keyDir = 0;
+      canvas.addEventListener('keydown', function (e) {
+        var k = e.key;
+        if (k === 'ArrowUp' || k === 'w' || k === 'W') { keyDir = -1; e.preventDefault(); }
+        else if (k === 'ArrowDown' || k === 's' || k === 'S') { keyDir = 1; e.preventDefault(); }
+      });
+      canvas.addEventListener('keyup', function () { keyDir = 0; });
+      canvas.addEventListener('blur', function () { keyDir = 0; });
+      ctl.keys = function () {
+        if (keyDir) game.setPlayer((game.player !== null ? game.player : game.huY) + keyDir * 12);
+      };
       if (global.ResizeObserver) new ResizeObserver(resize).observe(canvas);
       else global.addEventListener('resize', resize);
       if (global.IntersectionObserver)
@@ -468,7 +507,7 @@
         if (last !== null && !ctl.paused && visible) {
           acc += Math.min(ts - last, 100) * 60 / 1000 * ctl.speed;   /* 60 game frames per second */
           var n = 0;
-          while (acc >= 1 && n < 6) { game.step(); acc -= 1; n++; }
+          while (acc >= 1 && n < 6) { ctl.keys(); game.step(); acc -= 1; n++; }
           if (n) { draw(ctx, cw, ch, game); if (u && (tick++ % 3 === 0)) updatePanel(u, game); }
         }
         last = ts;
