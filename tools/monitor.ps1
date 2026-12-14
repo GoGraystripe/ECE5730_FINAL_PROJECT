@@ -9,6 +9,7 @@ param(
 )
 . "$PSScriptRoot\common.ps1"
 
+$Role  = @($Role | ForEach-Object { $_ -split ',' } | Where-Object { $_ })   # -Role e1,e2 via -File
 $map   = Get-BoardMap
 $ports = @(Get-PicoPorts)
 $logDir = Join-Path $Root 'logs'

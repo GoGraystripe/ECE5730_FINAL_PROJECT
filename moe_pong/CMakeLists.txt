@@ -57,16 +57,30 @@ function(moe_board target)
     pico_enable_stdio_usb(${target} 1)
     target_link_libraries(${target}
             pico_stdlib pico_sync pico_rand pico_multicore pico_bootsel_via_double_reset
-            hardware_clocks hardware_spi
-            ETHERNET_FILES IOLIBRARY_FILES PORT_COMMON_FILES)
+            hardware_clocks hardware_spi hardware_dma hardware_pio
+            ETHERNET_FILES PORT_COMMON_FILES)
     pico_add_extra_outputs(${target})
 endfunction()
 
+# VGA boards: Ethernet HAT hand-wired to spi1 / GP10-15 (README pinout),
+# the pins in WIZnet-PICO-C's wizchip_spi.h.
 function(game_board target)
     foreach(program hsync vsync rgb)
         pico_generate_pio_header(${target} ${CMAKE_CURRENT_LIST_DIR}/VGA/${program}.pio)
     endforeach()
-    target_link_libraries(${target} hardware_pio hardware_dma hardware_adc)
+    target_link_libraries(${target} hardware_adc IOLIBRARY_FILES)
+    moe_board(${target})
+endfunction()
+
+# Expert boards: Ethernet HAT on its default pins, spi0 / GP16-21. Same WIZnet
+# port sources, compiled against port_stacked/wizchip_spi.h (found first).
+function(expert_board target)
+    target_include_directories(${target} BEFORE PRIVATE ${CMAKE_CURRENT_LIST_DIR}/port_stacked)
+    target_sources(${target} PRIVATE
+            ${PORT_DIR}/ioLibrary_Driver/src/wizchip_spi.c
+            ${PORT_DIR}/ioLibrary_Driver/src/wizchip_gpio_irq.c)
+    target_include_directories(${target} PRIVATE
+            ${WIZNET_DIR}/Ethernet ${PORT_DIR}/ioLibrary_Driver/inc ${PORT_DIR})
     moe_board(${target})
 endfunction()
 
@@ -86,5 +100,5 @@ foreach(k 1 2)
     math(EXPR id "${k} + 3")
     add_executable(expert_e${k} expert_main.c netlink.c ${ML_C}/moe.c)
     target_compile_definitions(expert_e${k} PRIVATE MY_ID=${id} MY_EXPERT=${k})
-    moe_board(expert_e${k})
+    expert_board(expert_e${k})
 endforeach()
