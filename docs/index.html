@@ -74,7 +74,6 @@ figure{margin:1.5rem 0;}
 figure img{display:block;width:100%;height:auto;border:1px solid var(--rule);border-radius:3px}
 figcaption{margin-top:.5rem;font-size:.8rem;color:#7a7a7a;font-family:"PT Sans",sans-serif}
 .wide{max-width:none}
-.hat .crop{max-width:24rem;margin:0 auto;border-radius:4px;background-repeat:no-repeat}
 .moe-canvas{display:block;width:100%;max-width:44rem;margin:0 auto;border-radius:4px}
 .placeholder.video{padding:6rem 1rem}
 .video{position:relative;aspect-ratio:16/9;width:100%}
@@ -226,9 +225,6 @@ body.collapsed .toggle::before{content:"\203A"}
     <p>The system is four Raspberry Pi Pico 2 boards, four <a href="https://docs.wiznet.io/Product/Chip/Chip_Related_modules/wiznet_ethernet_hat">WIZnet Ethernet HATs</a>, a <a href="https://www.tp-link.com/us/home-networking/5-port-switch/">TP-Link 5-port Gigabit desktop switch</a> and two VGA monitors.
       The HAT puts a WIZnet W5100S on the Pico's SPI bus. The W5100S does TCP/IP in hardware and gives us four sockets, so the
       Pico only has to move bytes in and out of it.</p>
-    <figure class="hat">
-      <div class="crop" role="img" aria-label="Close-up of the WIZnet Ethernet HAT we used, with its Ethernet jack and W5100S chip" style="aspect-ratio:240/130;background-image:url(img/game-boards.webp);background-size:365.0% auto;background-position:14.9% 52.3%"></div>
-    </figure>
     <figure>
       <img src="img/game-boards.webp" alt="Two Raspberry Pi Pico 2 boards on a breadboard, each with a VGA connector and a WIZnet Ethernet HAT wired beside it, Ethernet cables plugged in" loading="lazy">
     </figure>
