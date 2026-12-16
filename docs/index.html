@@ -111,6 +111,10 @@ body.collapsed .toggle::before{content:"\203A"}
   .doc{padding:0 1.5rem 3rem 2rem}
 }
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.getElementById('model'))"></script>
+<style>.katex-display{overflow-x:auto;overflow-y:hidden}</style>
 </head>
 <body>
 <button class="toggle" aria-label="Show or hide the sidebar" aria-controls="sidebar" aria-expanded="true"></button>
@@ -242,20 +246,34 @@ body.collapsed .toggle::before{content:"\203A"}
 
   <section id="model">
     <h2>Model</h2>
-    <p>Each frame the AI board turns the ball and paddle state into a paddle move in four steps. A shared trunk network encodes the
-      state into 32 features and also predicts where the ball would land if there were no walls. The router, a tiny network, reads
-      that predicted landing point and whether the ball is coming toward the AI, and picks one expert. The chosen expert refines the
-      features, and a final head turns them into a paddle move.</p>
-    <p>The router was never told about bounces. It learned the split by itself: in simulation E0 handles 98% of zero-bounce frames,
-      E1 99% of one-bounce frames, and E2 95&ndash;100% of two- and three-bounce frames.</p>
-    <p>The model was trained on a laptop against exactly the same game physics as the boards, then exported to C so the firmware can
-      compile it in. It learned by imitation: a hand-written teacher that simulates the ball forward and moves to where it
-      will land showed the right move for each frame, then the model played on its own while the teacher labelled the situations
-      it actually ran into (<a href="https://arxiv.org/abs/1011.0686">DAgger</a>).</p>
-    <p>Below is the model playing the actual game, and you can play against it: move your mouse or finger over the game, or click it
-      and use the arrow keys. The ball's colour shows which expert is steering the AI paddle. Red is E0, used when the ball will reach the AI with no more
-      wall bounces. Yellow is E1, one bounce left. Cyan is E2, two or three bounces left. A white box around the ball means that
-      frame's remote expert didn't answer in time, so the AI board computed it itself.</p>
+    <p>To return the ball, the AI paddle has to be where the ball will arrive. A ball coming straight at it is easy. One that will
+      hit the walls once or twice first is much harder. A mixture of experts splits that work. One shared network reads the
+      situation, and a router hands each frame to one small specialist. Only one expert runs per frame, so each can live on its own
+      board. With experts this small it pays off. In an early capacity test one expert alone missed 11.4% of balls, and three of them missed 2.6%.</p>
+    <p>Each frame, a trunk network turns the ball and paddle state \(x\) into 32 numbers \(h\). The router picks one of three experts,
+      the expert adds a correction to \(h\), and a head picks the paddle move \(\hat{a}\).</p>
+    $$\begin{gathered} \hat{a} = \mathrm{head}\Big(h + \sum_{k} G_k\, E_k(h)\Big), \qquad h = \mathrm{trunk}(x) \\ G = \mathrm{top1}\big(\mathrm{softmax}(g(r))\big) \end{gathered}$$
+    <p>\(G\) is 1 for the chosen expert and 0 for the others. On the board the router only changes expert when the new one is
+      ahead by more than 0.1 in probability, so the choice doesn't flicker.</p>
+    <p>What the router sees decides how it splits the work. We tried three sets of inputs. The one we kept is just two numbers,
+      whether the ball is coming toward the AI, and where the ball would land if there were no walls,
+      \(y_u = y + \frac{v_y}{v_x}\Delta x\), which the trunk learns to predict. Each field height \(H\) that \(y_u\) lands past the
+      field is one more wall bounce, so this number carries the bounce count, but the router never gets a bounce label.</p>
+    <p>To train it we wrote a teacher \(\pi^{*}\), a hand-written player that simulates the ball forward on exactly the same
+      physics as the boards. The model learns three things at once.</p>
+    <div style="font-size:.95em">$$\mathcal{L} = \underbrace{\mathrm{CE}(\hat{a}, a^{*})}_{\text{copy teacher}} + \lambda_1\underbrace{\mathrm{Huber}(\hat{y}_u, y_u)}_{\text{predict landing}} + \lambda_2\underbrace{K \textstyle\sum_{k} f_k \bar{P}_k}_{\text{load balance}}$$</div>
+    <p>The first term makes it pick the teacher's move \(a^{*}\). The second makes the trunk learn the landing point. The third
+      grows when one expert gets most of the frames (\(f_k\) is expert \(k\)'s share of frames, \(\bar{P}_k\) its average
+      probability), so all three get used.</p>
+    <p>Copying alone has a catch. Once the model makes a mistake it ends up in situations the teacher never showed it. So training
+      repeated a loop (<a href="https://arxiv.org/abs/1011.0686">DAgger</a>). The model \(\pi_\theta\) plays, the teacher labels
+      the states it actually reached, and those join the training data.</p>
+    $$\mathcal{D} \leftarrow \mathcal{D} \cup \big\{\big(s, \pi^{*}(s)\big) \mid s \sim d_{\pi_\theta}\big\}$$
+    <p>In the end the router learned on its own to split by bounces. In simulation E0 handles 98% of zero-bounce frames, E1 99% of
+      one-bounce frames, and E2 95&ndash;100% of two- and three-bounce frames. The split doesn't appear with every random seed, so
+      we trained several and deployed one where it did. It misses 1.5% of balls in simulation, and the teacher misses none. The trained model is exported to C as plain float weights and compiled
+      into the firmware.</p>
+    <p>The ball's colour shows the expert in charge, red E0 (no bounces left), yellow E1 (one), cyan E2 (two or three).</p>
     <p>Play it yourself!</p>
     <figure>
       <canvas id="moe-canvas" class="moe-canvas"></canvas>
