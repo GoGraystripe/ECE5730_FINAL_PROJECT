@@ -134,6 +134,8 @@ body.collapsed .toggle::before{content:"\203A"}
     <a href="#team"><span class="num">05</span>Team</a>
     <a href="#results"><span class="num">06</span>Results</a>
     <a href="#references"><span class="num">07</span>References</a>
+    <a href="#appendix-a"><span class="num">08</span>Appendix A</a>
+    <a href="#appendix-b"><span class="num">09</span>Appendix B</a>
   </nav>
 </aside>
 
@@ -364,6 +366,27 @@ body.collapsed .toggle::before{content:"\203A"}
       <li>B. Land. <a href="https://people.ece.cornell.edu/land/courses/ece4760/RP2040/protothreads_1_4/index_Protothreads_1_4.html">Protothreads 1.4 for RP2040/RP2350</a>.</li>
       <li>Cornell ECE 4760/5730. <a href="https://ece4760.github.io">Course website</a>.</li>
     </ol>
+  </section>
+
+  <section id="appendix-a">
+    <h2>Appendix A — Permissions</h2>
+    <p>The group approves this report for inclusion on the course website.</p>
+    <p>The group approves the video for inclusion on the course youtube channel.</p>
+  </section>
+
+  <section id="appendix-b">
+    <h2>Appendix B — Additional documentation</h2>
+    <h3>Standards</h3>
+    <p>The network uses Ethernet (IEEE 802.3) and UDP (RFC 768) through the W5100S hardware network stack. The displays use 640 &times; 480 VGA timing. Formal standards compliance testing was not performed as part of the reported tests.</p>
+    <h3>Intellectual property</h3>
+    <p>The game is inspired by Pong and builds on the course VGA driver, protothreads library and lab code, as well as WIZnet libraries. The model draws on the research cited in the References section. Third-party code remains subject to its original licensing terms.</p>
+    <h3>Safety and usability</h3>
+    <p>The microcontroller circuitry operates at low voltage, with the Ethernet HAT powered from the 3.3 V output rather than the adjacent enable pin. The slide potentiometer provides direct paddle control, and the two displays show the game and score. Expert selection is indicated by ball colour, which may be difficult for some colour-blind users to distinguish.</p>
+    <h3>AI use</h3>
+    <p>Claude was used during project development.</p>
+    <!-- Team: expand this disclosure with the actual tasks AI assisted with and how its output was verified. -->
+    <h3>Program listings and hardware documentation</h3>
+    <p>The project source code is available in the <a href="https://github.com/GoGraystripe/ECE5730_FINAL_PROJECT/tree/moe-pong">project repository</a>, including the <a href="https://github.com/GoGraystripe/ECE5730_FINAL_PROJECT/tree/moe-pong/moe_pong">four-board firmware</a> and <a href="https://github.com/GoGraystripe/ECE5730_FINAL_PROJECT/tree/moe-pong/ml">model training code</a>. The System section contains the system diagram and annotated hardware pinout. Individual contributions are listed in the Team section.</p>
   </section>
 
   </div>
