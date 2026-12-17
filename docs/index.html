@@ -133,10 +133,11 @@ body.collapsed .toggle::before{content:"\203A"}
     <a href="#journey"><span class="num">04</span>Development</a>
     <a href="#team"><span class="num">05</span>Team</a>
     <a href="#results"><span class="num">06</span>Results</a>
-    <a href="#references"><span class="num">07</span>References</a>
-    <a href="#appendix-a"><span class="num">08</span>Appendix A</a>
-    <a href="#appendix-b"><span class="num">09</span>Appendix B</a>
-    <a href="#appendix-c"><span class="num">10</span>Appendix C</a>
+    <a href="#conclusion"><span class="num">07</span>Conclusion</a>
+    <a href="#references"><span class="num">08</span>References</a>
+    <a href="#appendix-a"><span class="num">09</span>Appendix A</a>
+    <a href="#appendix-b"><span class="num">10</span>Appendix B</a>
+    <a href="#appendix-c"><span class="num">11</span>Appendix C</a>
   </nav>
 </aside>
 
@@ -408,6 +409,12 @@ _Static_assert(sizeof(ExpertRep) == 132, "ExpertRep must be 132 bytes");</code><
     <h3>Thanks</h3>
     <p>A deep thank you to Hunter Adams, Aidan Chan and Bruce Land. Thank you as well to everyone in the class for the questions,
       the shared debugging and the company through the late nights.</p>
+  </section>
+
+  <section id="conclusion">
+    <h2>Conclusion</h2>
+    <p>Overall, we were able to accomplish what we set out to do with this project. We successfully developed a game of Pong across multiple Picos communicating over Ethernet while maintaining a consistent frame rate of approximately 60 FPS. Our system serves as a proof of concept for using Ethernet communication between microcontrollers in real-time applications. We were also able to incorporate a distributed mixture-of-experts model to control the opposing paddle. Throughout this project, we learned a lot about communication between microcontrollers and the challenges associated with distributing computation across multiple devices in real time.</p>
+    <p>If we had more time to work on this project, we would have liked to experiment with more complex game environments and see how well our system performs as we increase the amount of computation and communication between the Picos. It would also have been interesting to experiment with larger models and additional boards.</p>
   </section>
 
   <section id="references">
