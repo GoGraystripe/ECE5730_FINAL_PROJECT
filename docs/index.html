@@ -150,6 +150,7 @@ body.collapsed .toggle::before{content:"\203A"}
       <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/6Z2_qWzopzU" title="Four-Pico MoE Pong demo video" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
     </figure>
     <h2>Introduction</h2>
+    <p>Two five-dollar computers, two screens and an Ethernet connection, all to play the game that launched the arcade era.</p>
     <p>Our project is a proof of concept for Ethernet communication between microcontrollers in real-time applications. We developed <a href="https://en.wikipedia.org/wiki/Pong">Pong</a> across two VGA screens using Raspberry Pi Pico 2 boards communicating over UDP. After the demo, we extended the game with an AI-controlled paddle and two additional boards, as described in the post-demo add-on section.</p>
   </section>
 
@@ -275,6 +276,10 @@ _Static_assert(sizeof(ExpertRep) == 132, "ExpertRep must be 132 bytes");</code><
       Pong ran on a single screen with a slide-pot paddle. The Ethernet HATs came alive on December 9. They began as a simple UDP
       chat between two boards, then carried the ball between screens, and by the next day we had two-player Pong across both
       monitors with paddle angles and a score.</p>
+    <figure>
+      <img src="img/IMG_2341.webp" alt="Two Pico game boards with Ethernet HATs, VGA connectors and slide potentiometers" loading="lazy">
+      <figcaption>Two-player Pong hardware with the Ethernet connection between the Picos and a slide potentiometer for each player.</figcaption>
+    </figure>
     <p>For the post-demo add-on, the mixture-of-experts model was trained in simulation. Once the game physics were final it was retrained on
       exactly those physics and exported to C. On December 14 everything came together on four boards: the AI paddle played with
       its experts on separate boards, the boot tests passed, and the game held 60 frames per second. Throughout, the course's lab
@@ -289,6 +294,56 @@ _Static_assert(sizeof(ExpertRep) == 132, "ExpertRep must be 132 bytes");</code><
       and the rotary encoder gave way to a slide pot read through the ADC with a light low-pass filter. Finally the same file was
       mirrored for the two boards, each with a paddle on its outer edge. The angle a ball leaves the paddle depends on where it
       hits, and the score travels inside the ball packet.</p>
+    <h3>Ball handover</h3>
+    <p>One of the main challenges was figuring out how to move a ball between two independently running simulations. We check whether the ball has reached the shared wall and is moving toward the other screen. If we are able to put its state on the outgoing queue, we deactivate the local ball. Otherwise, we bounce it off the wall.</p>
+    <pre><code>    }
+
+    // Transfer to Board B
+    else if (hitRight(b-&gt;x) &amp;&amp; b-&gt;vx &gt; 0) {
+        BallMsg m = {b-&gt;y, b-&gt;vx, b-&gt;vy, my_score};
+
+        if (q_push(out, m)) {
+            b-&gt;active = false;
+        }
+        else {
+            b-&gt;x = X_MAX;
+            b-&gt;vx = -b-&gt;vx;
+        }</code></pre>
+    <p>On core 1, we take the ball state off the queue and pack it into seven bytes. We send two bytes each for the vertical position and the two velocity components, and one byte for the score. We do not need to send the horizontal position since we know which edge the ball will enter from.</p>
+    <pre><code>        q_pop(&amp;out_q, &amp;m);
+
+        pkt[0] = (uint8_t)((uint16_t)m.y &gt;&gt; 8);
+        pkt[1] = (uint8_t)m.y;
+
+        pkt[2] = (uint8_t)((uint16_t)m.vx &gt;&gt; 8);
+        pkt[3] = (uint8_t)m.vx;
+
+        pkt[4] = (uint8_t)((uint16_t)m.vy &gt;&gt; 8);
+        pkt[5] = (uint8_t)m.vy;
+
+        pkt[6] = m.score;
+
+        if (sendto(SOCKET_UDP, pkt, BALL_PKT_LEN,
+                   g_peer_ip, UDP_PORT) == BALL_PKT_LEN) {
+            msgs_sent++;
+        }
+        else {
+            send_errors++;</code></pre>
+    <h3>Paddle control</h3>
+    <p>We read the slide potentiometer using the ADC and map the reading to the range of possible paddle positions. To reduce ADC jitter, we smooth the reading with a simple low-pass filter that incorporates one quarter of the difference between the new reading and the previous filtered value each frame.</p>
+    <pre><code>void updatePaddle()
+{
+  static int pot_filt = ADC_MAX / 2 ;
+  int raw = adc_read() ;
+  pot_filt += (raw - pot_filt) &gt;&gt; 2 ;
+
+  paddle_y = PADDLE_Y_MAX
+           - (pot_filt * (PADDLE_Y_MAX - PADDLE_Y_MIN)) / ADC_MAX ;
+
+  if (paddle_y &lt; PADDLE_Y_MIN) paddle_y = PADDLE_Y_MIN ;
+  if (paddle_y &gt; PADDLE_Y_MAX) paddle_y = PADDLE_Y_MAX ;
+}</code></pre>
+    <h3>Paddle collisions</h3>
     <p><strong>Code excerpt:</strong> <code>moe_pong/pong.c</code>. The ball's vertical velocity is proportional to its offset from the centre of the paddle, clamped to the maximum offset.</p>
     <pre><code>void aimFromPaddle(Ball* b) {
     fix11_5 ball_center = pos_to_int(b-&gt;y) + BALL_SIZE/2 ;
