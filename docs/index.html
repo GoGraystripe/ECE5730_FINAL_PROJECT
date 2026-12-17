@@ -122,18 +122,18 @@ body.collapsed .toggle::before{content:"\203A"}
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-head">
     <a class="title" href="#intro">MoE Pong</a>
-    <p>Mixture-of-experts AI on four Picos.<br>ECE 5730, Fall 2026</p>
+    <p>Distributed Pong over Ethernet.<br>ECE 5730, Fall 2026</p>
     <p class="authors">Ludvig Fellstrom (lnf33)<br>Spencer Hadlock (sdh228)<br>Otto Halbhuber (ofh4)</p>
     <p class="repo"><a href="https://github.com/GoGraystripe/ECE5730_FINAL_PROJECT" aria-label="Code on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span>GitHub</span></a></p>
   </div>
   <nav>
     <a href="#intro"><span class="num">01</span>Introduction</a>
     <a href="#system"><span class="num">02</span>System</a>
-    <a href="#model"><span class="num">03</span>Model</a>
-    <a href="#journey"><span class="num">04</span>Development</a>
-    <a href="#team"><span class="num">05</span>Team</a>
-    <a href="#results"><span class="num">06</span>Results</a>
-    <a href="#conclusion"><span class="num">07</span>Conclusion</a>
+    <a href="#journey"><span class="num">03</span>Development</a>
+    <a href="#team"><span class="num">04</span>Team</a>
+    <a href="#results"><span class="num">05</span>Results</a>
+    <a href="#conclusion"><span class="num">06</span>Conclusion</a>
+    <a href="#model"><span class="num">07</span>Post-demo add-on</a>
     <a href="#references"><span class="num">08</span>References</a>
     <a href="#appendix-a"><span class="num">09</span>Appendix A</a>
     <a href="#appendix-b"><span class="num">10</span>Appendix B</a>
@@ -150,19 +150,13 @@ body.collapsed .toggle::before{content:"\203A"}
       <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/6Z2_qWzopzU" title="Four-Pico MoE Pong demo video" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
     </figure>
     <h2>Introduction</h2>
-    <p>Four five-dollar computers, two screens and a neural network that splits its brain across a network cable, all to
-      beat you at the game that launched the arcade era.</p>
-    <p>A human plays <a href="https://en.wikipedia.org/wiki/Pong">Pong</a> across two VGA screens against an AI paddle. The AI is a small <a href="https://en.wikipedia.org/wiki/Mixture_of_experts">mixture-of-experts</a> network whose experts
-      are spread over four Raspberry Pi Pico 2 boards that talk UDP over Ethernet through a switch.</p>
-    <p>A mixture of experts splits a model into several smaller expert networks and a router that picks which expert handles each
-      input, so only one expert has to run. The idea comes from Jacobs, Jordan, Nowlan and Hinton (<a href="https://doi.org/10.1162/neco.1991.3.1.79">&ldquo;Adaptive Mixtures of Local
-      Experts&rdquo;</a>, 1991). Today it is one of the standard ways to scale large language models such as <a href="https://arxiv.org/abs/2401.04088">Mixtral</a> and <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3</a>,
-      which spread their experts across many chips. This project does the same thing at the smallest possible scale: three experts
-      on $5 microcontrollers and an Ethernet switch between them.</p>
+    <p>Two five-dollar computers, two screens and an Ethernet connection, all to play the game that launched the arcade era.</p>
+    <p>Our project is a proof of concept for Ethernet communication between microcontrollers in real-time applications. We developed <a href="https://en.wikipedia.org/wiki/Pong">Pong</a> across two VGA screens using Raspberry Pi Pico 2 boards communicating over UDP. After the demo, we extended the game with an AI-controlled paddle and two additional boards, as described in the post-demo add-on section.</p>
   </section>
 
   <section id="system">
     <h2>System</h2>
+    <p>The diagram below shows the expanded four-board configuration, including the post-demo AI add-on.</p>
     <figure class="big diagram">
       <svg viewBox="0 45 960 350" role="img" aria-labelledby="sysT sysD" font-family="'PT Sans', Helvetica, Arial, sans-serif">
         <title id="sysT">System diagram</title>
@@ -273,52 +267,6 @@ _Static_assert(sizeof(ExpertRep) == 132, "ExpertRep must be 132 bytes");</code><
       error, which became our first test for every new board.</p>
   </section>
 
-  <section id="model">
-    <h2>Model</h2>
-    <p>To return the ball, the AI paddle has to be where the ball will arrive. A ball coming straight at it is easy. One that will
-      hit the walls once or twice first is much harder. A mixture of experts splits that work. One shared network reads the
-      situation, and a router hands each frame to one small specialist. Only one expert runs per frame, so each can live on its own
-      board. With experts this small it pays off. In an early capacity test one expert alone missed 11.4% of balls, and three of them missed 2.6%.</p>
-    <p>Each frame, a trunk network turns the ball and paddle state \(x\) into 32 numbers \(h\). The router picks one of three experts,
-      the expert adds a correction to \(h\), and a head picks the paddle move \(\hat{a}\).</p>
-    $$\begin{gathered} \hat{a} = \mathrm{head}\Big(h + \sum_{k} G_k\, E_k(h)\Big), \qquad h = \mathrm{trunk}(x) \\ G = \mathrm{top1}\big(\mathrm{softmax}(g(r))\big) \end{gathered}$$
-    <p>\(G\) is 1 for the chosen expert and 0 for the others. On the board the router only changes expert when the new one is
-      ahead by more than 0.1 in probability, so the choice doesn't flicker.</p>
-    <p>What the router sees decides how it splits the work. We tried three sets of inputs. The one we kept is just two numbers,
-      whether the ball is coming toward the AI, and where the ball would land if there were no walls,
-      \(y_u = y + \frac{v_y}{v_x}\Delta x\), which the trunk learns to predict. Each field height \(H\) that \(y_u\) lands past the
-      field is one more wall bounce, so this number carries the bounce count, but the router never gets a bounce label.</p>
-    <p>To train it we wrote a teacher \(\pi^{*}\), a hand-written player that simulates the ball forward on exactly the same
-      physics as the boards. The model learns three things at once.</p>
-    <div style="font-size:.95em">$$\mathcal{L} = \underbrace{\mathrm{CE}(\hat{a}, a^{*})}_{\text{copy teacher}} + \lambda_1\underbrace{\mathrm{Huber}(\hat{y}_u, y_u)}_{\text{predict landing}} + \lambda_2\underbrace{K \textstyle\sum_{k} f_k \bar{P}_k}_{\text{load balance}}$$</div>
-    <p>The first term makes it pick the teacher's move \(a^{*}\). The second makes the trunk learn the landing point. The third
-      grows when one expert gets most of the frames (\(f_k\) is expert \(k\)'s share of frames, \(\bar{P}_k\) its average
-      probability), so all three get used.</p>
-    <p>Copying alone has a catch. Once the model makes a mistake it ends up in situations the teacher never showed it. So training
-      repeated a loop (<a href="https://arxiv.org/abs/1011.0686">DAgger</a>). The model \(\pi_\theta\) plays, the teacher labels
-      the states it actually reached, and those join the training data.</p>
-    $$\mathcal{D} \leftarrow \mathcal{D} \cup \big\{\big(s, \pi^{*}(s)\big) \mid s \sim d_{\pi_\theta}\big\}$$
-    <p>In the end the router learned on its own to split by bounces. In simulation E0 handles 98% of zero-bounce frames, E1 99% of
-      one-bounce frames, and E2 95&ndash;100% of two- and three-bounce frames. The split doesn't appear with every random seed, so
-      we trained several and deployed one where it did. It misses 1.5% of balls in simulation, and the teacher misses none. The trained model is exported to C as plain float weights and compiled
-      into the firmware.</p>
-    <p><strong>Code excerpt:</strong> <code>ml/c/moe.c</code>. The local inference routine runs the trunk, chooses a single expert, and passes the expert output to the head. The distributed driver in <code>ai.c</code> uses these same component functions.</p>
-    <pre><code>int moe_step(const float obs[MOE_IN], float paddle, int *cur,
-             float probs[MOE_N_EXP], float scores[MOE_N_MOVES])
-{
-    float h[MOE_H], aux[2], e_out[MOE_H];
-    moe_trunk(obs, h, aux);
-    *cur = moe_route(aux, obs, *cur, probs);
-    moe_expert(*cur, h, paddle, e_out);
-    return moe_head(h, e_out, paddle, scores);
-}</code></pre>
-    <p>The ball's colour shows the expert in charge, red E0 (no bounces left), yellow E1 (one), cyan E2 (two or three).</p>
-    <p>Play it yourself!</p>
-    <figure>
-      <canvas id="moe-canvas" class="moe-canvas"></canvas>
-    </figure>
-  </section>
-
   <section id="journey">
     <h2>Development</h2>
     <p>We started in mid-November by getting two Picos to talk at all, typing lines to each other over a UART link, while a gas
@@ -328,7 +276,7 @@ _Static_assert(sizeof(ExpertRep) == 132, "ExpertRep must be 132 bytes");</code><
       Pong ran on a single screen with a slide-pot paddle. The Ethernet HATs came alive on December 9. They began as a simple UDP
       chat between two boards, then carried the ball between screens, and by the next day we had two-player Pong across both
       monitors with paddle angles and a score.</p>
-    <p>In parallel the mixture-of-experts model was trained in simulation. Once the game physics were final it was retrained on
+    <p>For the post-demo add-on, the mixture-of-experts model was trained in simulation. Once the game physics were final it was retrained on
       exactly those physics and exported to C. On December 14 everything came together on four boards: the AI paddle played with
       its experts on separate boards, the boot tests passed, and the game held 60 frames per second. Throughout, the course's lab
       code stayed underneath it all, from the VGA driver and protothreads to the ball code we started from.</p>
@@ -377,7 +325,7 @@ _Static_assert(sizeof(ExpertRep) == 132, "ExpertRep must be 132 bytes");</code><
 
   <section id="results">
     <h2>Results and reflections</h2>
-    <p>Measured on the hardware, from the AI board's serial output.</p>
+    <p>Measured on the expanded post-demo hardware, from the AI board's serial output.</p>
     <table>
       <thead><tr><th>Check</th><th class="n">Result</th></tr></thead>
       <tbody>
@@ -413,8 +361,60 @@ _Static_assert(sizeof(ExpertRep) == 132, "ExpertRep must be 132 bytes");</code><
 
   <section id="conclusion">
     <h2>Conclusion</h2>
-    <p>Overall, we were able to accomplish what we set out to do with this project. We successfully developed a game of Pong across multiple Picos communicating over Ethernet while maintaining a consistent frame rate of approximately 60 FPS. Our system serves as a proof of concept for using Ethernet communication between microcontrollers in real-time applications. We were also able to incorporate a distributed mixture-of-experts model to control the opposing paddle. Throughout this project, we learned a lot about communication between microcontrollers and the challenges associated with distributing computation across multiple devices in real time.</p>
+    <p>Overall, we were able to accomplish what we set out to do with this project. We successfully developed a game of Pong across multiple Picos communicating over Ethernet while maintaining a consistent frame rate of approximately 60 FPS. Our system serves as a proof of concept for using Ethernet communication between microcontrollers in real-time applications. As a post-demo add-on, we were also able to incorporate a distributed mixture-of-experts model to control the opposing paddle using AI-assisted development. Throughout this project, we learned a lot about communication between microcontrollers and the challenges associated with distributing computation across multiple devices in real time.</p>
     <p>If we had more time to work on this project, we would have liked to experiment with more complex game environments and see how well our system performs as we increase the amount of computation and communication between the Picos. It would also have been interesting to experiment with larger models and additional boards.</p>
+  </section>
+
+  <section id="model">
+    <h2>Post-demo add-on: Mixture of experts</h2>
+    <p>After the demo, Ludvig extended the distributed Pong system with a mixture-of-experts (MoE) model. Ludvig designed the system and made the design decisions, while Claude Code generated most of the implementation.</p>
+    <p>A mixture of experts splits a model into several smaller expert networks and a router that picks which expert handles each
+      input, so only one expert has to run. The idea comes from Jacobs, Jordan, Nowlan and Hinton (<a href="https://doi.org/10.1162/neco.1991.3.1.79">&ldquo;Adaptive Mixtures of Local
+      Experts&rdquo;</a>, 1991). Today it is one of the standard ways to scale large language models such as <a href="https://arxiv.org/abs/2401.04088">Mixtral</a> and <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3</a>,
+      which spread their experts across many chips. This project does the same thing at the smallest possible scale: three experts
+      on $5 microcontrollers and an Ethernet switch between them.</p>
+    <p>To return the ball, the AI paddle has to be where the ball will arrive. A ball coming straight at it is easy. One that will
+      hit the walls once or twice first is much harder. A mixture of experts splits that work. One shared network reads the
+      situation, and a router hands each frame to one small specialist. Only one expert runs per frame, so each can live on its own
+      board. With experts this small it pays off. In an early capacity test one expert alone missed 11.4% of balls, and three of them missed 2.6%.</p>
+    <p>Each frame, a trunk network turns the ball and paddle state \(x\) into 32 numbers \(h\). The router picks one of three experts,
+      the expert adds a correction to \(h\), and a head picks the paddle move \(\hat{a}\).</p>
+    $$\begin{gathered} \hat{a} = \mathrm{head}\Big(h + \sum_{k} G_k\, E_k(h)\Big), \qquad h = \mathrm{trunk}(x) \\ G = \mathrm{top1}\big(\mathrm{softmax}(g(r))\big) \end{gathered}$$
+    <p>\(G\) is 1 for the chosen expert and 0 for the others. On the board the router only changes expert when the new one is
+      ahead by more than 0.1 in probability, so the choice doesn't flicker.</p>
+    <p>What the router sees decides how it splits the work. We tried three sets of inputs. The one we kept is just two numbers,
+      whether the ball is coming toward the AI, and where the ball would land if there were no walls,
+      \(y_u = y + \frac{v_y}{v_x}\Delta x\), which the trunk learns to predict. Each field height \(H\) that \(y_u\) lands past the
+      field is one more wall bounce, so this number carries the bounce count, but the router never gets a bounce label.</p>
+    <p>To train it we wrote a teacher \(\pi^{*}\), a hand-written player that simulates the ball forward on exactly the same
+      physics as the boards. The model learns three things at once.</p>
+    <div style="font-size:.95em">$$\mathcal{L} = \underbrace{\mathrm{CE}(\hat{a}, a^{*})}_{\text{copy teacher}} + \lambda_1\underbrace{\mathrm{Huber}(\hat{y}_u, y_u)}_{\text{predict landing}} + \lambda_2\underbrace{K \textstyle\sum_{k} f_k \bar{P}_k}_{\text{load balance}}$$</div>
+    <p>The first term makes it pick the teacher's move \(a^{*}\). The second makes the trunk learn the landing point. The third
+      grows when one expert gets most of the frames (\(f_k\) is expert \(k\)'s share of frames, \(\bar{P}_k\) its average
+      probability), so all three get used.</p>
+    <p>Copying alone has a catch. Once the model makes a mistake it ends up in situations the teacher never showed it. So training
+      repeated a loop (<a href="https://arxiv.org/abs/1011.0686">DAgger</a>). The model \(\pi_\theta\) plays, the teacher labels
+      the states it actually reached, and those join the training data.</p>
+    $$\mathcal{D} \leftarrow \mathcal{D} \cup \big\{\big(s, \pi^{*}(s)\big) \mid s \sim d_{\pi_\theta}\big\}$$
+    <p>In the end the router learned on its own to split by bounces. In simulation E0 handles 98% of zero-bounce frames, E1 99% of
+      one-bounce frames, and E2 95&ndash;100% of two- and three-bounce frames. The split doesn't appear with every random seed, so
+      we trained several and deployed one where it did. It misses 1.5% of balls in simulation, and the teacher misses none. The trained model is exported to C as plain float weights and compiled
+      into the firmware.</p>
+    <p><strong>Code excerpt:</strong> <code>ml/c/moe.c</code>. The local inference routine runs the trunk, chooses a single expert, and passes the expert output to the head. The distributed driver in <code>ai.c</code> uses these same component functions.</p>
+    <pre><code>int moe_step(const float obs[MOE_IN], float paddle, int *cur,
+             float probs[MOE_N_EXP], float scores[MOE_N_MOVES])
+{
+    float h[MOE_H], aux[2], e_out[MOE_H];
+    moe_trunk(obs, h, aux);
+    *cur = moe_route(aux, obs, *cur, probs);
+    moe_expert(*cur, h, paddle, e_out);
+    return moe_head(h, e_out, paddle, scores);
+}</code></pre>
+    <p>The ball's colour shows the expert in charge, red E0 (no bounces left), yellow E1 (one), cyan E2 (two or three).</p>
+    <p>Play it yourself!</p>
+    <figure>
+      <canvas id="moe-canvas" class="moe-canvas"></canvas>
+    </figure>
   </section>
 
   <section id="references">
@@ -448,7 +448,7 @@ _Static_assert(sizeof(ExpertRep) == 132, "ExpertRep must be 132 bytes");</code><
     <h3>Safety and usability</h3>
     <p>The microcontroller circuitry operates at low voltage, with the Ethernet HAT powered from the 3.3 V output rather than the adjacent enable pin. The slide potentiometer provides direct paddle control, and the two displays show the game and score. Expert selection is indicated by ball colour, which may be difficult for some colour-blind users to distinguish.</p>
     <h3>AI use</h3>
-    <p>Claude was used during project development, primarily for debugging and other auxiliary use cases. For the MoE system specifically, Ludvig designed the system and made the design decisions, while Claude Code generated most of the implementation, including the training pipeline, C export, distributed firmware, and supporting tools. AI was also used to generate the website's aesthetic and formatting.</p>
+    <p>Claude was used during project development, primarily for debugging and other auxiliary use cases. For the post-demo MoE add-on specifically, Ludvig designed the system and made the design decisions, while Claude Code generated most of the implementation, including the training pipeline, C export, distributed firmware, and supporting tools. AI was also used to generate the website's aesthetic and formatting.</p>
     <!-- Team: expand this disclosure with the actual tasks AI assisted with and how its output was verified. -->
     <h3>Program listings and hardware documentation</h3>
     <p>The project source code is available in the <a href="https://github.com/GoGraystripe/ECE5730_FINAL_PROJECT/tree/moe-pong">project repository</a>, including the <a href="https://github.com/GoGraystripe/ECE5730_FINAL_PROJECT/tree/moe-pong/moe_pong">four-board firmware</a> and <a href="https://github.com/GoGraystripe/ECE5730_FINAL_PROJECT/tree/moe-pong/ml">model training code</a>. The System section contains the system diagram and annotated hardware pinout. Individual contributions are listed in the Team section.</p>
