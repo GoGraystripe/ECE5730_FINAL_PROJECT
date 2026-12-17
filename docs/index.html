@@ -441,7 +441,7 @@ _Static_assert(sizeof(ExpertRep) == 132, "ExpertRep must be 132 bytes");</code><
     <h3>Safety and usability</h3>
     <p>The microcontroller circuitry operates at low voltage, with the Ethernet HAT powered from the 3.3 V output rather than the adjacent enable pin. The slide potentiometer provides direct paddle control, and the two displays show the game and score. Expert selection is indicated by ball colour, which may be difficult for some colour-blind users to distinguish.</p>
     <h3>AI use</h3>
-    <p>Claude was used during project development. AI was also used to generate the website's aesthetic and formatting.</p>
+    <p>Claude was used during project development, primarily for debugging and other auxiliary use cases. For the MoE system specifically, Ludvig designed the system and made the design decisions, while Claude Code generated most of the implementation, including the training pipeline, C export, distributed firmware, and supporting tools. AI was also used to generate the website's aesthetic and formatting.</p>
     <!-- Team: expand this disclosure with the actual tasks AI assisted with and how its output was verified. -->
     <h3>Program listings and hardware documentation</h3>
     <p>The project source code is available in the <a href="https://github.com/GoGraystripe/ECE5730_FINAL_PROJECT/tree/moe-pong">project repository</a>, including the <a href="https://github.com/GoGraystripe/ECE5730_FINAL_PROJECT/tree/moe-pong/moe_pong">four-board firmware</a> and <a href="https://github.com/GoGraystripe/ECE5730_FINAL_PROJECT/tree/moe-pong/ml">model training code</a>. The System section contains the system diagram and annotated hardware pinout. Individual contributions are listed in the Team section.</p>
